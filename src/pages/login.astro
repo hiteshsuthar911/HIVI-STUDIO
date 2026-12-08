@@ -25,10 +25,7 @@ const configured = isAuthConfigured();
 
   <section class="mx-auto max-w-(--container-page) px-5 py-14 md:px-10 lg:py-20 xl:px-20">
     <div class="mx-auto max-w-[32rem] rounded-3xl bg-white p-7 sm:p-10" data-reveal>
-      <h2 class="heading mb-0 text-2xl">Admin Sign In</h2>
-      <p class="mt-2 mb-6 text-[0.9375rem] text-subtle">
-        Use your configured <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> from <code>.env</code>.
-      </p>
+      <h2 class="heading mb-6 text-2xl">Admin Sign In</h2>
 
       {!configured && (
         <div class="mb-6 rounded-2xl border border-danger/30 bg-danger/10 p-4 text-sm text-default">
