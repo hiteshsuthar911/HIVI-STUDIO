@@ -404,8 +404,14 @@ if (contactForm) {
         body: JSON.stringify({
           name: String(data.get('name') ?? '').trim(),
           email: String(data.get('email') ?? '').trim(),
+          company: String(data.get('company') ?? '').trim(),
+          phone: String(data.get('phone') ?? '').trim(),
           service: String(data.get('service') ?? '').trim(),
           budget: String(data.get('budget') ?? '').trim(),
+          timeline: String(data.get('timeline') ?? '').trim(),
+          website: String(data.get('website') ?? '').trim(),
+          deliverables: data.getAll('deliverables').map((v) => String(v)),
+          nda: data.get('nda') === 'true',
           brief: String(data.get('brief') ?? '').trim(),
         }),
       });

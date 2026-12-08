@@ -32,8 +32,14 @@ export type InquiryRecord = {
   id: number;
   name: string;
   email: string;
+  company?: string;
+  phone?: string;
   service: string;
   budget: string;
+  timeline?: string;
+  website?: string;
+  deliverables?: string[];
+  nda?: boolean;
   brief: string;
   status: InquiryStatus;
   createdAt: string;

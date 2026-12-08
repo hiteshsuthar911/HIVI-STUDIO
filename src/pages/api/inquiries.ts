@@ -22,15 +22,35 @@ export const POST: APIRoute = async ({ request }) => {
 
   const name = String(body.name ?? '').trim();
   const email = String(body.email ?? '').trim();
+  const company = String(body.company ?? '').trim();
+  const phone = String(body.phone ?? '').trim();
   const service = String(body.service ?? 'web-app').trim();
   const budget = String(body.budget ?? '10k-25k').trim();
+  const timeline = String(body.timeline ?? '').trim();
+  const website = String(body.website ?? '').trim();
+  const deliverables = Array.isArray(body.deliverables)
+    ? body.deliverables.map((d) => String(d).trim()).filter(Boolean)
+    : [];
+  const nda = Boolean(body.nda);
   const brief = String(body.brief ?? '').trim();
 
   if (!name || !EMAIL_RE.test(email) || !brief) {
     return Response.json({ error: 'Please provide your name, a valid email, and project details.' }, { status: 400 });
   }
 
-  const inquiry = await createInquiry({ name, email, service, budget, brief });
+  const inquiry = await createInquiry({
+    name,
+    email,
+    company,
+    phone,
+    service,
+    budget,
+    timeline,
+    website,
+    deliverables,
+    nda,
+    brief,
+  });
   return Response.json({ ok: true, id: inquiry.id }, { status: 201 });
 };
 

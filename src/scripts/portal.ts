@@ -36,8 +36,14 @@ type InquiryItem = {
   id: number;
   name: string;
   email: string;
+  company?: string;
+  phone?: string;
   service: string;
   budget: string;
+  timeline?: string;
+  website?: string;
+  deliverables?: string[];
+  nda?: boolean;
   brief: string;
   status: 'new' | 'replied' | 'archived';
   createdAt: string;
@@ -433,15 +439,35 @@ if (root) {
       const who = document.createElement('div');
       const nameEl = document.createElement('p');
       nameEl.className = 'mb-0 font-semibold text-default';
-      nameEl.textContent = inq.name;
+      nameEl.textContent = inq.company ? `${inq.name} · ${inq.company}` : inq.name;
+      const contactLine = document.createElement('div');
+      contactLine.className = 'mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-subtle';
       const emailLink = document.createElement('a');
       emailLink.href = `mailto:${inq.email}`;
-      emailLink.className = 'text-sm text-subtle hover:text-default';
+      emailLink.className = 'text-subtle hover:text-default';
       emailLink.textContent = inq.email;
+      contactLine.appendChild(emailLink);
+      if (inq.phone) {
+        const phoneSpan = document.createElement('span');
+        phoneSpan.textContent = `· ${inq.phone}`;
+        contactLine.appendChild(phoneSpan);
+      }
+      if (inq.website) {
+        const siteLink = document.createElement('a');
+        siteLink.href = inq.website.startsWith('http') ? inq.website : `https://${inq.website}`;
+        siteLink.target = '_blank';
+        siteLink.rel = 'noopener noreferrer';
+        siteLink.className = 'text-subtle underline hover:text-default';
+        siteLink.textContent = inq.website;
+        contactLine.appendChild(siteLink);
+      }
+      const metaParts = [inq.service, `Budget: ${inq.budget}`];
+      if (inq.timeline) metaParts.push(`Timeline: ${inq.timeline}`);
+      metaParts.push(formatDate(inq.createdAt));
       const meta = document.createElement('p');
       meta.className = 'mt-1 mb-0 text-xs text-subtle';
-      meta.textContent = `${inq.service} · Budget: ${inq.budget} · ${formatDate(inq.createdAt)}`;
-      who.append(nameEl, emailLink, meta);
+      meta.textContent = metaParts.join(' · ');
+      who.append(nameEl, contactLine, meta);
 
       const controls = document.createElement('div');
       controls.className = 'flex flex-wrap items-center gap-2';
@@ -501,6 +527,23 @@ if (root) {
       brief.textContent = inq.brief;
 
       card.append(top, brief);
+      if ((inq.deliverables && inq.deliverables.length > 0) || inq.nda) {
+        const tags = document.createElement('div');
+        tags.className = 'mt-3 flex flex-wrap gap-1.5';
+        if (inq.nda) {
+          const ndaBadge = document.createElement('span');
+          ndaBadge.className = 'rounded-full bg-primary/30 px-2.5 py-0.5 text-xs font-semibold text-ink';
+          ndaBadge.textContent = 'NDA Requested';
+          tags.appendChild(ndaBadge);
+        }
+        (inq.deliverables ?? []).forEach((d) => {
+          const badge = document.createElement('span');
+          badge.className = 'rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-default';
+          badge.textContent = d;
+          tags.appendChild(badge);
+        });
+        card.appendChild(tags);
+      }
       inquiriesList.appendChild(card);
     });
   };

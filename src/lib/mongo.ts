@@ -277,8 +277,14 @@ export async function mongoUpdateContactSettings(input: ContactSettings): Promis
 export async function mongoCreateInquiry(input: {
   name: string;
   email: string;
+  company?: string;
+  phone?: string;
   service: string;
   budget: string;
+  timeline?: string;
+  website?: string;
+  deliverables?: string[];
+  nda?: boolean;
   brief: string;
 }): Promise<InquiryRecord> {
   const db = await getMongoDb();
@@ -287,8 +293,14 @@ export async function mongoCreateInquiry(input: {
     id,
     name: input.name.trim(),
     email: input.email.trim(),
+    company: (input.company ?? '').trim(),
+    phone: (input.phone ?? '').trim(),
     service: input.service.trim(),
     budget: input.budget.trim(),
+    timeline: (input.timeline ?? '').trim(),
+    website: (input.website ?? '').trim(),
+    deliverables: (input.deliverables ?? []).filter(Boolean),
+    nda: Boolean(input.nda),
     brief: input.brief.trim(),
     status: 'new',
     createdAt: new Date().toISOString(),

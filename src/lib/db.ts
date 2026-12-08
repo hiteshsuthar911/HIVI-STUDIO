@@ -152,8 +152,14 @@ async function ensureReady(): Promise<Client> {
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             email TEXT NOT NULL,
+            company TEXT NOT NULL DEFAULT '',
+            phone TEXT NOT NULL DEFAULT '',
             service TEXT NOT NULL,
             budget TEXT NOT NULL,
+            timeline TEXT NOT NULL DEFAULT '',
+            website TEXT NOT NULL DEFAULT '',
+            deliverables_json TEXT NOT NULL DEFAULT '[]',
+            nda INTEGER NOT NULL DEFAULT 0,
             brief TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'new',
             created_at TEXT NOT NULL
@@ -513,21 +519,34 @@ export async function updateContactSettings(input: ContactSettings): Promise<Con
 export async function createInquiry(input: {
   name: string;
   email: string;
+  company?: string;
+  phone?: string;
   service: string;
   budget: string;
+  timeline?: string;
+  website?: string;
+  deliverables?: string[];
+  nda?: boolean;
   brief: string;
 }): Promise<InquiryRecord> {
   if (useMongo()) return mongoCreateInquiry(input);
   const client = await ensureReady();
   const createdAt = new Date().toISOString();
+  const deliverables = (input.deliverables ?? []).filter(Boolean);
   const res = await client.execute({
-    sql: `INSERT INTO inquiries (name, email, service, budget, brief, status, created_at)
-          VALUES (?, ?, ?, ?, ?, 'new', ?)`,
+    sql: `INSERT INTO inquiries (name, email, company, phone, service, budget, timeline, website, deliverables_json, nda, brief, status, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)`,
     args: [
       input.name.trim(),
       input.email.trim(),
+      (input.company ?? '').trim(),
+      (input.phone ?? '').trim(),
       input.service.trim(),
       input.budget.trim(),
+      (input.timeline ?? '').trim(),
+      (input.website ?? '').trim(),
+      JSON.stringify(deliverables),
+      input.nda ? 1 : 0,
       input.brief.trim(),
       createdAt,
     ],
@@ -537,8 +556,14 @@ export async function createInquiry(input: {
     id,
     name: input.name.trim(),
     email: input.email.trim(),
+    company: (input.company ?? '').trim(),
+    phone: (input.phone ?? '').trim(),
     service: input.service.trim(),
     budget: input.budget.trim(),
+    timeline: (input.timeline ?? '').trim(),
+    website: (input.website ?? '').trim(),
+    deliverables,
+    nda: Boolean(input.nda),
     brief: input.brief.trim(),
     status: 'new',
     createdAt,
@@ -553,8 +578,14 @@ export async function getInquiries(): Promise<InquiryRecord[]> {
     id: Number(row.id),
     name: String(row.name),
     email: String(row.email),
+    company: row.company ? String(row.company) : '',
+    phone: row.phone ? String(row.phone) : '',
     service: String(row.service),
     budget: String(row.budget),
+    timeline: row.timeline ? String(row.timeline) : '',
+    website: row.website ? String(row.website) : '',
+    deliverables: row.deliverables_json ? (JSON.parse(String(row.deliverables_json)) as string[]) : [],
+    nda: Boolean(row.nda),
     brief: String(row.brief),
     status: (String(row.status) as InquiryStatus) || 'new',
     createdAt: String(row.created_at),
