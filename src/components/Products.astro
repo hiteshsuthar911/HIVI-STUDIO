@@ -67,14 +67,18 @@ const statusLabel = (s: string) => (s === 'coming-soon' ? 'Coming Soon' : s === 
 
   {featured.length > 0 && (
     <div class="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-      {featured.map((product) => {
+      {featured.map((product, i) => {
         const img = resolveCaseImage(product.imageKey);
         const safeBuyUrl = safeHref(product.buyUrl);
         const safeDemoUrl = safeHref(product.demoUrl);
         const buyHref = safeBuyUrl || url(`/contact/?product=${encodeURIComponent(product.title)}`);
         const externalBuy = isExternalHref(safeBuyUrl);
         return (
-          <article class="group/prod flex flex-col overflow-hidden rounded-3xl bg-white" data-reveal>
+          <article
+            class="card-hover group/prod flex flex-col overflow-hidden rounded-3xl bg-white"
+            style={`--reveal-delay: ${i * 90}ms`}
+            data-reveal
+          >
             <a href={url(`/products/${product.slug}/`)} class="block overflow-hidden">
               {img.asset ? (
                 <Image

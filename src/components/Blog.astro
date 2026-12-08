@@ -28,7 +28,8 @@ const posts = (await getPosts()).slice(0, 3);
   <div class="mt-12 grid gap-6 md:grid-cols-2 lg:mt-[3.375rem] lg:grid-cols-3" id="blog">
     {posts.map((post, i) => (
       <article
-        class="group/post relative flex flex-col rounded-3xl bg-white p-6 last:md:max-lg:col-span-2 sm:p-8 lg:p-6 xl:p-8"
+        class="card-hover group/post relative flex flex-col rounded-3xl bg-white p-6 last:md:max-lg:col-span-2 sm:p-8 lg:p-6 xl:p-8"
+        style={`--reveal-delay: ${i * 90}ms`}
         data-reveal
       >
         <div class="flex items-center justify-between">

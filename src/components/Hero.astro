@@ -29,22 +29,28 @@ import { url } from '../utils/url';
     class="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,18.875rem)_minmax(0,1fr)] sm:gap-6 lg:grid-cols-[18.875rem_16.125rem_minmax(0,1fr)] lg:grid-rows-[17.1875rem] xl:grid-cols-[18.875rem_minmax(0,1fr)] xl:grid-rows-[17.1875rem_13.5rem] xl:mt-[2.1875rem] xl:-me-4"
     data-reveal
   >
-    <div class="relative h-[12.5rem] sm:h-auto">
+    <div class="group/heroimg relative h-[12.5rem] sm:h-auto">
       <Image
         src={heroTeam}
         alt="Our engineering team celebrating a successful product launch"
         widths={[320, 640]}
         sizes="19rem"
-        class="size-full rounded-3xl rounded-tl-[100%] object-cover"
+        class="size-full rounded-3xl rounded-tl-[100%] object-cover transition-transform duration-700 group-hover/heroimg:scale-[1.03]"
         loading="eager"
       />
-      <span class="absolute -top-5 right-2 grid size-16 sm:-top-8 sm:right-auto sm:left-[9.625rem] sm:size-[6.75rem] place-items-center rounded-full bg-ink text-primary shadow-float">
+      <span class="motion-float absolute -top-5 right-2 grid size-16 sm:-top-8 sm:right-auto sm:left-[9.625rem] sm:size-[6.75rem] place-items-center rounded-full bg-ink text-primary shadow-float">
         <Icon name="trending-up" size={48} strokeWidth={2.25} class="size-8 sm:size-12" />
       </span>
     </div>
 
-    <div class="flex flex-col rounded-3xl bg-muted px-4 pt-6 pb-5 sm:px-6 sm:pt-10 sm:pb-9">
-      <p class="display mb-0 text-[3.25rem] leading-[0.8] sm:text-[5.5rem] tracking-[-0.06em]">230+</p>
+    <div class="card-hover flex flex-col rounded-3xl bg-muted px-4 pt-6 pb-5 sm:px-6 sm:pt-10 sm:pb-9">
+      <p
+        class="display mb-0 text-[3.25rem] leading-[0.8] sm:text-[5.5rem] tracking-[-0.06em]"
+        data-count-to="230"
+        data-count-suffix="+"
+      >
+        230+
+      </p>
       <p class="mt-4 mb-0 text-sm leading-[1.4] text-[#5c5d5f] sm:mt-8 sm:text-[1.0625rem]">
         ambitious companies that trust us to build and scale their web products
       </p>
@@ -56,7 +62,7 @@ import { url } from '../utils/url';
         aria-valuemin="0"
         aria-valuemax="100"
       >
-        <div class="progress-bar rounded-none bg-ink" style="width: 67%"></div>
+        <div class="progress-bar hero-progress-bar rounded-none bg-ink" style="width: 67%"></div>
       </div>
     </div>
 

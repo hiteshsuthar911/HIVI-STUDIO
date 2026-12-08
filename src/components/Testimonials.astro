@@ -16,7 +16,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
   <div class="grid" aria-live="polite">
     {testimonials.map((t, i) => (
       <figure
-        class="col-start-1 row-start-1 mb-0 transition-opacity duration-500 data-hidden:pointer-events-none data-hidden:opacity-0"
+        class="col-start-1 row-start-1 mb-0 translate-y-0 transition-all duration-500 ease-out data-hidden:pointer-events-none data-hidden:translate-y-3 data-hidden:opacity-0"
         data-slide
         data-hidden={i > 0 ? '' : undefined}
         aria-hidden={i > 0 ? 'true' : undefined}

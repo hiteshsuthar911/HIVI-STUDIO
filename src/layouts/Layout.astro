@@ -33,6 +33,7 @@ const { title = site.title, description = site.description } = Astro.props;
     </script>
   </head>
   <body>
+    <div class="scroll-progress" data-scroll-progress aria-hidden="true"></div>
     <Header />
     <main>
       <slot />

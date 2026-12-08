@@ -38,6 +38,7 @@ const countFor = (id: string) => (id === 'all' ? cases.length : cases.filter((c)
     <ul
       class="mt-14 mb-0 flex list-none snap-x snap-mandatory gap-8 overflow-x-auto scroll-ps-4 px-4 py-3 [scrollbar-width:none] sm:scroll-ps-16 sm:px-16 lg:mt-[3.75rem] lg:gap-14 [&::-webkit-scrollbar]:hidden"
       data-cases-track
+      data-reveal
       aria-live="polite"
     >
       {cases.map((item) => {

@@ -85,18 +85,72 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
   }
 }
 
+/* ---------- scroll progress hairline ---------- */
+const progressBar = document.querySelector<HTMLElement>('[data-scroll-progress]');
+if (progressBar && !reduceMotion) {
+  let ticking = false;
+  const syncProgress = () => {
+    ticking = false;
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+    progressBar.style.transform = `scaleX(${pct.toFixed(4)})`;
+  };
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(syncProgress);
+    },
+    { passive: true },
+  );
+  syncProgress();
+}
+
+/* ---------- smooth number count-up ---------- */
+const animateCounters = (container: Element) => {
+  if (reduceMotion) return;
+  container.querySelectorAll<HTMLElement>('[data-count-to]').forEach((el) => {
+    if (el.dataset.counted) return;
+    el.dataset.counted = 'true';
+    const target = Number(el.dataset.countTo ?? 0);
+    if (!Number.isFinite(target) || target <= 0) return;
+    const suffix = el.dataset.countSuffix ?? '';
+    const duration = 1100;
+    const start = performance.now();
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = `${Math.round(target * eased)}${suffix}`;
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      } else {
+        el.textContent = `${target}${suffix}`;
+      }
+    };
+    requestAnimationFrame(step);
+  });
+};
+
 /* ---------- reveal on scroll ---------- */
 const revealables = document.querySelectorAll<HTMLElement>('[data-reveal]');
 if ('IntersectionObserver' in window && !reduceMotion) {
   const io = new IntersectionObserver(
     (entries) => {
+      let batchIndex = 0;
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
-        entry.target.classList.add('is-visible');
-        io.unobserve(entry.target);
+        const el = entry.target as HTMLElement;
+        if (!el.style.getPropertyValue('--reveal-delay') && batchIndex > 0) {
+          el.style.setProperty('--reveal-delay', `${Math.min(batchIndex * 75, 240)}ms`);
+        }
+        el.classList.add('is-visible');
+        animateCounters(el);
+        batchIndex += 1;
+        io.unobserve(el);
       }
     },
-    { rootMargin: '0px 0px -10% 0px' },
+    { rootMargin: '0px 0px -8% 0px' },
   );
   revealables.forEach((el) => io.observe(el));
 } else {
@@ -549,13 +603,23 @@ if (cases) {
   const items = [...track.querySelectorAll<HTMLElement>('[data-category]')];
   const filters = [...cases.querySelectorAll<HTMLButtonElement>('[data-filter]')];
 
-  const apply = (filter: string) => {
+  const apply = (filter: string, animate = false) => {
     let first = true;
+    let visibleIdx = 0;
     for (const item of items) {
       const show = filter === 'all' || item.dataset.category === filter;
       item.hidden = !show;
       item.toggleAttribute('data-featured', show && first);
-      if (show) first = false;
+      item.classList.remove('case-item-enter');
+      if (show) {
+        if (animate && !reduceMotion) {
+          item.style.animationDelay = `${Math.min(visibleIdx * 65, 260)}ms`;
+          void item.offsetWidth;
+          item.classList.add('case-item-enter');
+        }
+        visibleIdx += 1;
+        first = false;
+      }
     }
     track.scrollTo({ left: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
   };
@@ -566,7 +630,7 @@ if (cases) {
         b.classList.toggle('active', b === button);
         b.setAttribute('aria-pressed', String(b === button));
       });
-      apply(button.dataset.filter!);
+      apply(button.dataset.filter!, true);
     });
   }
   const initialCategory = new URLSearchParams(window.location.search).get('category');

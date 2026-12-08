@@ -106,7 +106,24 @@ body {
   --btn-border-width: 1px;
   gap: 0.75rem;
   letter-spacing: -0.02em;
-  transition-property: background-color, color, border-color;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s ease;
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+  }
+  &:active:not(:disabled) {
+    transform: translateY(0) scale(0.98);
+  }
+  svg:not(:only-child) {
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  &:hover:not(:disabled) svg:not(:only-child) {
+    transform: translateX(3px);
+  }
 }
 .btn-sm {
   --btn-height: 3rem;
@@ -446,15 +463,89 @@ body {
   background-size: cover;
 }
 
-/* scroll-in reveal (added by src/scripts/reveal.ts) */
+/* Top scroll progress hairline */
+.scroll-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 3px;
+  background: var(--color-primary);
+  transform-origin: left;
+  transform: scaleX(0);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Interactive cards */
+.card-hover {
+  transition:
+    transform 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+  &:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 1.25rem 2.75rem -1rem rgb(1 2 5 / 0.14);
+  }
+}
+
+/* Ambient float & play-ring motion */
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+.motion-float {
+  animation: float-y 5.5s ease-in-out infinite;
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+.motion-pulse-ring {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    border: 2px solid var(--color-primary);
+    animation: pulse-ring 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    pointer-events: none;
+  }
+}
+
+@keyframes case-filter-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.97);
+  }
+}
+.case-item-enter {
+  animation: case-filter-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* scroll-in reveal */
 [data-reveal] {
   transition:
-    opacity 0.8s ease,
-    translate 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+    translate 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+    scale 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--reveal-delay, 0ms);
 }
 .js [data-reveal]:not(.is-visible) {
   opacity: 0;
-  translate: 0 1.5rem;
+  translate: 0 1.75rem;
+  scale: 0.985;
 }
 .hero-bar {
   transform-origin: bottom;
@@ -462,14 +553,39 @@ body {
 .is-visible .hero-bar {
   animation: var(--animate-rise);
 }
+.hero-progress-bar {
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.25s;
+}
+.is-visible .hero-progress-bar {
+  transform: scaleX(1);
+}
 @media (prefers-reduced-motion: reduce) {
   [data-reveal] {
     transition: none;
     opacity: 1 !important;
     translate: none !important;
+    scale: none !important;
   }
+  .btn:hover:not(:disabled),
+  .btn:active:not(:disabled),
+  .btn:hover:not(:disabled) svg:not(:only-child),
+  .card-hover:hover {
+    transform: none !important;
+  }
+  .motion-float,
+  .motion-pulse-ring::after,
+  .case-item-enter,
   .is-visible .hero-bar {
-    animation: none;
+    animation: none !important;
+  }
+  .hero-progress-bar {
+    transition: none;
+    transform: scaleX(1);
+  }
+  .scroll-progress {
+    display: none;
   }
 }
 

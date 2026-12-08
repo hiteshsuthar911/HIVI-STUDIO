@@ -23,9 +23,10 @@ import { url } from '../utils/url';
 
   <div class="mt-12 grid gap-6 md:grid-cols-2 lg:mt-[3.875rem] lg:grid-cols-[27.3125rem_minmax(0,1fr)]" data-reveal>
     {/* 920+ projects */}
-    <div class="panel-dark flex min-h-[23.8125rem] flex-col rounded-[1.75rem] bg-[url(/images/bg-2.png)] p-10">
+    <div class="card-hover panel-dark flex min-h-[23.8125rem] flex-col rounded-[1.75rem] bg-[url(/images/bg-2.png)] p-10">
       <p class="display mb-0 text-[5.5rem] leading-[0.8] tracking-[-0.06em]">
-        920<span class="text-primary">+</span>
+        <span data-count-to="920">920</span>
+        <span class="text-primary">+</span>
       </p>
       <p class="mt-6 mb-0 text-lg tracking-[-0.02em] text-white/70">Websites and apps shipped cleanly</p>
       <div class="avatar-group mt-auto ps-3 pt-10" role="group" aria-label="Our team">
@@ -44,14 +45,14 @@ import { url } from '../utils/url';
     </div>
 
     {/* how we work video */}
-    <div class="relative min-h-[18rem] lg:min-h-0">
+    <div class="group/vid relative min-h-[18rem] lg:min-h-0">
       <div class="absolute inset-0 overflow-hidden rounded-[1.75rem]">
         <Image
           src={poster}
           alt=""
           widths={[820, 1640]}
           sizes="(min-width: 1024px) 51rem, 100vw"
-          class="size-full object-cover"
+          class="size-full object-cover transition-transform duration-700 group-hover/vid:scale-105"
         />
         <span class="absolute inset-0 bg-ink/45"></span>
       </div>
@@ -65,7 +66,7 @@ import { url } from '../utils/url';
         data-bs-target="#video-modal"
         aria-label="Play the How we work video"
       >
-        <span class="grid size-[8.75rem] place-items-center rounded-full bg-primary text-ink transition-transform duration-300 group-hover:scale-105">
+        <span class="motion-pulse-ring grid size-[8.75rem] place-items-center rounded-full bg-primary text-ink transition-transform duration-300 group-hover:scale-105">
           <Icon name="play" size={44} fill strokeWidth={1.5} class="ms-1.5" />
         </span>
       </button>
@@ -74,7 +75,7 @@ import { url } from '../utils/url';
 
   {/* founder / lead developer details */}
   <div
-    class="mt-6 grid items-center gap-8 rounded-[1.75rem] bg-white p-7 sm:p-10 lg:grid-cols-[minmax(0,1fr)_auto]"
+    class="card-hover mt-6 grid items-center gap-8 rounded-[1.75rem] bg-white p-7 sm:p-10 lg:grid-cols-[minmax(0,1fr)_auto]"
     data-reveal
   >
     <div class="flex flex-col gap-6 sm:flex-row sm:items-center">
