@@ -5,7 +5,7 @@ import { nav } from '../data/site';
 import { url } from '../utils/url';
 ---
 
-<header class="mx-auto flex max-w-(--container-page) items-center gap-6 px-5 py-6 md:px-10 xl:px-20 xl:py-[1.875rem]">
+<header class="mx-auto flex max-w-(--container-page) items-center gap-3 px-5 py-6 sm:gap-6 md:px-10 xl:px-20 xl:py-[1.875rem]">
   <Logo />
 
   {/* desktop navigation */}
@@ -126,7 +126,6 @@ import { url } from '../utils/url';
                       <a
                         href={child.href}
                         class="flex items-center gap-3 py-2 text-subtle no-underline hover:text-default"
-                        data-bs-dismiss="offcanvas"
                       >
                         <Icon name={child.icon} size={18} class="text-primary-darker" />
                         {child.label}
@@ -137,18 +136,14 @@ import { url } from '../utils/url';
               </div>
             </>
           ) : (
-            <a
-              href={item.href}
-              class="block py-4 text-lg font-medium text-default no-underline"
-              data-bs-dismiss="offcanvas"
-            >
+            <a href={item.href} class="block py-4 text-lg font-medium text-default no-underline">
               {item.label}
             </a>
           )}
         </li>
       ))}
     </ul>
-    <a href={url('/contact/')} class="btn btn-neutral mt-8 w-full shrink-0" data-bs-dismiss="offcanvas">
+    <a href={url('/contact/')} class="btn btn-neutral mt-8 w-full shrink-0">
       Get started
     </a>
   </div>

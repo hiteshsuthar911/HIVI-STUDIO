@@ -1,7 +1,7 @@
 /* Page behaviour for MAC. Hummingbird (Bootstrap JS) handles dropdowns, the offcanvas menu,
  * the FAQ accordion and the video modal; this file adds the small custom pieces. */
 
-import { Dropdown } from '@hummingbirdui/hummingbird';
+import { Collapse, Dropdown, Offcanvas } from '@hummingbirdui/hummingbird';
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -16,6 +16,25 @@ window.addEventListener('keydown', (event) => {
   if (event.key === 'Tab' || event.key.startsWith('Arrow')) document.documentElement.classList.add('using-keyboard');
 });
 window.addEventListener('pointerdown', () => document.documentElement.classList.remove('using-keyboard'));
+
+/* ---------- mobile offcanvas menu: ensure route navigation works & close on same-page anchors ---------- */
+const mobileMenu = document.getElementById('menu');
+if (mobileMenu) {
+  const offcanvas = Offcanvas.getOrCreateInstance(mobileMenu);
+  mobileMenu.querySelectorAll<HTMLElement>('[data-bs-toggle="collapse"]').forEach((btn) => {
+    const targetSel = btn.getAttribute('data-bs-target');
+    const targetEl = targetSel ? document.querySelector<HTMLElement>(targetSel) : null;
+    if (targetEl) Collapse.getOrCreateInstance(targetEl, { toggle: false });
+  });
+  mobileMenu.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((link) => {
+    link.addEventListener('click', () => {
+      const targetUrl = new URL(link.href, window.location.origin);
+      if (targetUrl.pathname === window.location.pathname && targetUrl.hash) {
+        offcanvas.hide();
+      }
+    });
+  });
+}
 
 /* ---------- header menus: open on hover with a mouse (click and keyboard still work) ---------- */
 if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
