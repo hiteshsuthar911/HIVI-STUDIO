@@ -1,0 +1,47 @@
+---
+import Icon from './Icon.astro';
+import { techStack } from '../data/site';
+import { url } from '../utils/url';
+---
+
+<section
+  aria-label="Technologies we use"
+  class="mx-auto max-w-(--container-page) px-5 pt-2 pb-12 md:px-10 lg:pb-16 xl:px-20"
+  data-reveal
+>
+  <div class="flex flex-wrap items-center justify-between gap-4 border-t border-muted pt-8">
+    <p class="mb-0 text-sm font-semibold tracking-[0.06em] text-subtle uppercase">Technologies we engineer with</p>
+    <a href={url('/services/')} class="link-underline text-sm text-default">
+      Explore our stack
+    </a>
+  </div>
+
+  <div class="tech-marquee group mt-6 overflow-hidden py-2">
+    <div class="tech-marquee-track flex w-max items-center gap-4 group-hover:[animation-play-state:paused]">
+      <ul class="mb-0 flex list-none items-center gap-4 ps-0">
+        {techStack.map((tech) => (
+          <li class="flex shrink-0 items-center gap-3 rounded-full bg-white px-5 py-3 shadow-[0_0_0_1px_rgb(1_2_5/0.06)] transition-colors hover:bg-primary/25">
+            <span class="grid size-8 place-items-center rounded-full bg-muted text-ink">
+              <Icon name={tech.icon} size={18} />
+            </span>
+            <span class="text-[0.9375rem] font-semibold tracking-[-0.02em] whitespace-nowrap text-default">
+              {tech.name}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <ul class="mb-0 flex list-none items-center gap-4 ps-0" aria-hidden="true">
+        {techStack.map((tech) => (
+          <li class="flex shrink-0 items-center gap-3 rounded-full bg-white px-5 py-3 shadow-[0_0_0_1px_rgb(1_2_5/0.06)] transition-colors hover:bg-primary/25">
+            <span class="grid size-8 place-items-center rounded-full bg-muted text-ink">
+              <Icon name={tech.icon} size={18} />
+            </span>
+            <span class="text-[0.9375rem] font-semibold tracking-[-0.02em] whitespace-nowrap text-default">
+              {tech.name}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>

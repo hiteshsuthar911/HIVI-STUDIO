@@ -1,0 +1,90 @@
+---
+import { Image } from 'astro:assets';
+import Layout from '../../layouts/Layout.astro';
+import PageHero from '../../components/PageHero.astro';
+import Icon from '../../components/Icon.astro';
+import Cta from '../../components/Cta.astro';
+import { site } from '../../data/site';
+import { getCaseBySlug, getCases, resolveCaseImage } from '../../lib/db';
+import { url } from '../../utils/url';
+
+const { slug = '' } = Astro.params;
+const item = await getCaseBySlug(slug);
+
+if (!item) {
+  return Astro.redirect(url('/work/'));
+}
+
+const allCases = await getCases();
+const idx = allCases.findIndex((c) => c.slug === item.slug);
+const nextItem = allCases[(idx + 1) % allCases.length] ?? item;
+const img = resolveCaseImage(item.imageKey);
+---
+
+<Layout title={`${item.title} — ${site.name}`} description={item.summary}>
+  <PageHero
+    eyebrow={`${item.client} · ${item.year}`}
+    title={item.title}
+    description={item.summary}
+    backLabel="All Case Studies"
+    backHref={url('/work/')}
+  />
+
+  <section class="mx-auto max-w-(--container-page) px-5 py-14 md:px-10 lg:py-20 xl:px-20">
+    <div class="overflow-hidden rounded-[2rem]" data-reveal>
+      {img.asset ? (
+        <Image
+          src={img.asset}
+          alt={item.title}
+          widths={[820, 1440]}
+          sizes="(min-width: 1280px) 80rem, 100vw"
+          class="max-h-[34rem] w-full object-cover"
+        />
+      ) : (
+        <img src={img.url} alt={item.title} class="max-h-[34rem] w-full object-cover" />
+      )}
+    </div>
+
+    <div class="mt-10 grid gap-6 sm:grid-cols-3" data-reveal>
+      {item.metrics.map((metric) => (
+        <div class="rounded-3xl bg-white p-7">
+          <p class="display mb-0 text-[clamp(2rem,1.5rem+1.5vw,3rem)] tracking-[-0.05em]">{metric.value}</p>
+          <p class="mt-2 mb-0 text-sm font-medium text-subtle">{metric.label}</p>
+        </div>
+      ))}
+    </div>
+
+    <div class="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]" data-reveal>
+      <div class="space-y-8 rounded-3xl bg-white p-8 sm:p-10">
+        <div>
+          <h2 class="heading mb-0 text-2xl">The Challenge</h2>
+          <p class="mt-3 mb-0 text-base leading-[1.8] text-subtle">{item.challenge}</p>
+        </div>
+        <div class="border-t border-subtle pt-8">
+          <h2 class="heading mb-0 text-2xl">Our Engineering Solution</h2>
+          <p class="mt-3 mb-0 text-base leading-[1.8] text-subtle">{item.solution}</p>
+        </div>
+      </div>
+
+      <aside class="flex flex-col rounded-3xl bg-white p-8">
+        <h2 class="heading mb-0 text-xl">Technology Stack</h2>
+        <div class="mt-5 flex flex-wrap gap-2">
+          {item.stack.map((tech) => (
+            <span class="rounded-full bg-muted px-3.5 py-1.5 text-sm font-medium text-default">{tech}</span>
+          ))}
+        </div>
+        <div class="mt-8 border-t border-subtle pt-6">
+          <p class="mb-2 text-sm text-subtle">Next Case Study</p>
+          <a
+            href={url(`/work/${nextItem.slug}/`)}
+            class="heading inline-flex items-center gap-2 text-lg text-default no-underline hover:text-primary-darker"
+          >
+            {nextItem.title} <Icon name="arrow-right" size={18} />
+          </a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <Cta />
+</Layout>

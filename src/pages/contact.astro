@@ -1,0 +1,156 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import { site } from '../data/site';
+import { getContactSettings } from '../lib/db';
+import { url } from '../utils/url';
+
+const contact = await getContactSettings();
+const contactItems = [
+  { icon: 'phone' as const, label: contact.phone, href: `tel:${contact.phone.replace(/[^+\d]/g, '')}` },
+  { icon: 'envelope' as const, label: contact.email, href: `mailto:${contact.email}` },
+  { icon: 'location-dot' as const, label: contact.location },
+];
+---
+
+<Layout
+  title={`Contact — ${site.name}`}
+  description="Schedule a discovery call or request a free technical audit for your next web application or website rebuild."
+>
+  <PageHero
+    eyebrow="Start a Conversation"
+    title="Tell us what you are building — we reply within one business day."
+    description="Whether you need a custom SaaS platform, a high-speed marketing site, or a technical architecture audit, share a few details below."
+  />
+
+  <section class="mx-auto max-w-(--container-page) px-5 py-16 md:px-10 lg:py-24 xl:px-20">
+    <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_24rem]" data-reveal>
+      <form
+        class="rounded-3xl bg-white p-7 sm:p-10"
+        action="#"
+        data-contact-form
+        data-endpoint={url('/api/inquiries')}
+        novalidate
+      >
+        <h2 class="heading mb-0 text-2xl">Project Inquiry</h2>
+        <p class="mt-2 mb-8 text-[0.9375rem] text-subtle">
+          Fields marked with * are required so our lead engineer can prepare for your call.
+        </p>
+
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label for="contact-name" class="mb-2 block text-sm font-semibold">
+              Full Name *
+            </label>
+            <input
+              type="text"
+              id="contact-name"
+              name="name"
+              required
+              placeholder="Alex Morgan"
+              class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
+            />
+          </div>
+          <div>
+            <label for="contact-email" class="mb-2 block text-sm font-semibold">
+              Work Email *
+            </label>
+            <input
+              type="email"
+              id="contact-email"
+              name="email"
+              required
+              placeholder="alex@company.com"
+              class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
+            />
+          </div>
+          <div>
+            <label for="contact-service" class="mb-2 block text-sm font-semibold">
+              Project Type
+            </label>
+            <select
+              id="contact-service"
+              name="service"
+              class="form-select h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
+            >
+              <option value="web-app">Custom Web Application</option>
+              <option value="frontend">UI/UX & Frontend Engineering</option>
+              <option value="ecommerce">E-Commerce & Headless CMS</option>
+              <option value="audit">Technical / Performance Audit</option>
+            </select>
+          </div>
+          <div>
+            <label for="contact-budget" class="mb-2 block text-sm font-semibold">
+              Estimated Budget
+            </label>
+            <select
+              id="contact-budget"
+              name="budget"
+              class="form-select h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
+            >
+              <option value="10k-25k">$10k – $25k</option>
+              <option value="25k-50k">$25k – $50k</option>
+              <option value="50k-100k">$50k – $100k</option>
+              <option value="100k+">$100k+</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mt-5">
+          <label for="contact-brief" class="mb-2 block text-sm font-semibold">
+            Project Goals & Timeline *
+          </label>
+          <textarea
+            id="contact-brief"
+            name="brief"
+            rows="4"
+            required
+            placeholder="Share your target launch window, current stack, or links to existing products..."
+            class="form-control rounded-2xl border-transparent bg-muted p-4 text-[0.9375rem] focus:border-ink focus:bg-white"
+          ></textarea>
+        </div>
+
+        <div class="mt-7 flex flex-wrap items-center gap-5">
+          <button type="submit" class="btn btn-neutral px-8">
+            Send Inquiry <Icon name="arrow-right" size={20} />
+          </button>
+          <p class="mb-0 text-sm text-subtle" role="status" aria-live="polite" data-contact-status></p>
+        </div>
+      </form>
+
+      <aside class="flex flex-col gap-6">
+        <div class="panel-dark rounded-3xl bg-[url(/images/bg-2.png)] bg-cover p-8">
+          <p class="mb-2 text-sm font-medium tracking-[0.08em] text-primary uppercase">Direct Contact</p>
+          <h2 class="heading mb-0 text-2xl text-white">Prefer email or a quick call?</h2>
+          <ul class="mt-6 mb-0 list-none space-y-4 ps-0">
+            {contactItems.map((c) => (
+              <li class="flex items-start gap-3">
+                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-primary">
+                  <Icon name={c.icon} size={14} />
+                </span>
+                {c.href ? (
+                  <a href={c.href} class="pt-1 text-[0.9375rem] text-white/85 no-underline hover:text-primary">
+                    {c.label}
+                  </a>
+                ) : (
+                  <span class="pt-1 text-[0.9375rem] text-white/75">{c.label}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div class="rounded-3xl bg-white p-8">
+          <h3 class="heading mb-0 text-xl">Have common questions?</h3>
+          <p class="mt-2 mb-5 text-[0.9375rem] text-subtle">
+            Check our FAQs on tech stacks, sprint timelines, and ongoing retainers.
+          </p>
+          <a href={url('/#faq')} class="link-underline text-default">
+            Read Web Development FAQs
+          </a>
+        </div>
+      </aside>
+    </div>
+  </section>
+</Layout>

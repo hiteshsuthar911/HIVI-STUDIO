@@ -1,0 +1,542 @@
+/* Admin portal interactive CRUD controller for Blog Posts, Case Studies, and Contact Settings. */
+
+type PostItem = {
+  slug: string;
+  title: string;
+  excerpt: string;
+  color: string;
+  readTime: string;
+  category: string;
+  date: string;
+  content: string[];
+};
+
+type CaseItem = {
+  slug: string;
+  title: string;
+  client: string;
+  year: number;
+  category: string;
+  imageKey: string;
+  summary: string;
+  stack: string[];
+  metrics: { label: string; value: string }[];
+  challenge: string;
+  solution: string;
+};
+
+type ContactData = {
+  phone: string;
+  email: string;
+  location: string;
+  about: string;
+};
+
+type InquiryItem = {
+  id: number;
+  name: string;
+  email: string;
+  service: string;
+  budget: string;
+  brief: string;
+  status: 'new' | 'replied' | 'archived';
+  createdAt: string;
+};
+
+type SubscriberItem = {
+  id: number;
+  email: string;
+  createdAt: string;
+};
+
+type PortalState = {
+  posts: PostItem[];
+  cases: CaseItem[];
+  contact: ContactData;
+  inquiries: InquiryItem[];
+  subscribers: SubscriberItem[];
+  endpoints: {
+    posts: string;
+    cases: string;
+    contact: string;
+    inquiries: string;
+    subscribers: string;
+    logout: string;
+    loginRedirect: string;
+    baseUrl: string;
+  };
+};
+
+const root = document.querySelector<HTMLElement>('[data-portal-root]');
+if (root) {
+  const initial = JSON.parse(root.dataset.initial ?? '{}') as PortalState;
+  let posts = initial.posts;
+  let cases = initial.cases;
+  let inquiries = initial.inquiries ?? [];
+  let subscribers = initial.subscribers ?? [];
+  const { endpoints } = initial;
+
+  const setStatus = (el: HTMLElement | null, msg: string, isError = false) => {
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.toggle('text-danger', isError);
+    el.classList.toggle('text-subtle', !isError);
+  };
+
+  /* ---------- Tabs ---------- */
+  const tabButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-tab-btn]')];
+  const tabPanels = [...root.querySelectorAll<HTMLElement>('[data-tab-panel]')];
+  const activateTab = (name: string) => {
+    tabButtons.forEach((btn) => {
+      const active = btn.dataset.tabBtn === name;
+      btn.classList.toggle('btn-neutral', active);
+      btn.classList.toggle('btn-outline-neutral', !active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    tabPanels.forEach((panel) => {
+      panel.hidden = panel.dataset.tabPanel !== name;
+    });
+  };
+  tabButtons.forEach((btn) => btn.addEventListener('click', () => activateTab(btn.dataset.tabBtn!)));
+
+  /* ---------- Logout ---------- */
+  root.querySelector<HTMLButtonElement>('[data-logout-btn]')?.addEventListener('click', async () => {
+    await fetch(endpoints.logout, { method: 'POST' });
+    window.location.href = endpoints.loginRedirect;
+  });
+
+  /* ---------- Blog Posts CRUD ---------- */
+  const postList = root.querySelector<HTMLElement>('[data-posts-list]');
+  const postForm = root.querySelector<HTMLFormElement>('[data-post-form]');
+  const postStatus = root.querySelector<HTMLElement>('[data-post-status]');
+  const postHeading = root.querySelector<HTMLElement>('[data-post-heading]');
+
+  const fillPostForm = (post?: PostItem) => {
+    if (!postForm) return;
+    (postForm.elements.namedItem('originalSlug') as HTMLInputElement).value = post?.slug ?? '';
+    (postForm.elements.namedItem('title') as HTMLInputElement).value = post?.title ?? '';
+    (postForm.elements.namedItem('slug') as HTMLInputElement).value = post?.slug ?? '';
+    (postForm.elements.namedItem('category') as HTMLInputElement).value = post?.category ?? 'Engineering';
+    (postForm.elements.namedItem('readTime') as HTMLInputElement).value = post?.readTime ?? '5 min read';
+    (postForm.elements.namedItem('date') as HTMLInputElement).value = post?.date ?? 'December 2026';
+    (postForm.elements.namedItem('color') as HTMLSelectElement).value = post?.color ?? 'bg-info';
+    (postForm.elements.namedItem('excerpt') as HTMLTextAreaElement).value = post?.excerpt ?? '';
+    (postForm.elements.namedItem('content') as HTMLTextAreaElement).value = post ? post.content.join('\n\n') : '';
+    if (postHeading) postHeading.textContent = post ? `Edit Post: ${post.title}` : 'Create New Blog Post';
+    setStatus(postStatus, '');
+  };
+
+  const renderPosts = () => {
+    if (!postList) return;
+    postList.replaceChildren();
+    posts.forEach((post) => {
+      const card = document.createElement('div');
+      card.className =
+        'flex flex-col gap-3 rounded-2xl border border-subtle p-4 sm:flex-row sm:items-center sm:justify-between';
+
+      const info = document.createElement('div');
+      info.className = 'min-w-0';
+      const title = document.createElement('p');
+      title.className = 'mb-0 truncate font-semibold text-default';
+      title.textContent = post.title;
+      const meta = document.createElement('p');
+      meta.className = 'mt-1 mb-0 text-xs text-subtle';
+      meta.textContent = `${post.category} · ${post.date} · /blog/${post.slug}/`;
+      info.append(title, meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'flex shrink-0 flex-wrap gap-2';
+
+      const viewLink = document.createElement('a');
+      viewLink.href = `${endpoints.baseUrl}blog/${post.slug}/`;
+      viewLink.target = '_blank';
+      viewLink.rel = 'noopener';
+      viewLink.className = 'btn btn-sm btn-outline-neutral px-4';
+      viewLink.textContent = 'View';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'btn btn-sm btn-neutral px-4';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', () => fillPostForm(post));
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-sm btn-outline-neutral px-4 text-danger';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', async () => {
+        if (!window.confirm(`Delete "${post.title}"?`)) return;
+        const res = await fetch(`${endpoints.posts}?slug=${encodeURIComponent(post.slug)}`, { method: 'DELETE' });
+        const json = (await res.json()) as { posts?: PostItem[]; error?: string };
+        if (!res.ok) {
+          setStatus(postStatus, json.error ?? 'Failed to delete post.', true);
+          return;
+        }
+        posts = json.posts ?? posts.filter((p) => p.slug !== post.slug);
+        renderPosts();
+        if ((postForm?.elements.namedItem('originalSlug') as HTMLInputElement | null)?.value === post.slug) {
+          fillPostForm();
+        }
+        setStatus(postStatus, 'Blog post deleted.');
+      });
+
+      actions.append(viewLink, editBtn, delBtn);
+      card.append(info, actions);
+      postList.appendChild(card);
+    });
+  };
+
+  root.querySelector('[data-new-post]')?.addEventListener('click', () => fillPostForm());
+
+  postForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const data = new FormData(postForm);
+    const payload = {
+      originalSlug: String(data.get('originalSlug') ?? '').trim() || undefined,
+      title: String(data.get('title') ?? '').trim(),
+      slug: String(data.get('slug') ?? '').trim(),
+      category: String(data.get('category') ?? '').trim(),
+      readTime: String(data.get('readTime') ?? '').trim(),
+      date: String(data.get('date') ?? '').trim(),
+      color: String(data.get('color') ?? 'bg-info'),
+      excerpt: String(data.get('excerpt') ?? '').trim(),
+      content: String(data.get('content') ?? ''),
+    };
+
+    const res = await fetch(endpoints.posts, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const json = (await res.json()) as { ok?: boolean; post?: PostItem; posts?: PostItem[]; error?: string };
+    if (!res.ok) {
+      setStatus(postStatus, json.error ?? 'Could not save post.', true);
+      return;
+    }
+    posts = json.posts ?? posts;
+    renderPosts();
+    if (json.post) fillPostForm(json.post);
+    setStatus(postStatus, 'Blog post saved and published live.');
+  });
+
+  /* ---------- Case Studies CRUD ---------- */
+  const caseList = root.querySelector<HTMLElement>('[data-cases-list]');
+  const caseForm = root.querySelector<HTMLFormElement>('[data-case-form]');
+  const caseStatus = root.querySelector<HTMLElement>('[data-case-status]');
+  const caseHeading = root.querySelector<HTMLElement>('[data-case-heading]');
+
+  const fillCaseForm = (item?: CaseItem) => {
+    if (!caseForm) return;
+    (caseForm.elements.namedItem('originalSlug') as HTMLInputElement).value = item?.slug ?? '';
+    (caseForm.elements.namedItem('title') as HTMLInputElement).value = item?.title ?? '';
+    (caseForm.elements.namedItem('slug') as HTMLInputElement).value = item?.slug ?? '';
+    (caseForm.elements.namedItem('client') as HTMLInputElement).value = item?.client ?? '';
+    (caseForm.elements.namedItem('year') as HTMLInputElement).value = String(item?.year ?? new Date().getFullYear());
+    (caseForm.elements.namedItem('category') as HTMLSelectElement).value = item?.category ?? 'apps';
+    (caseForm.elements.namedItem('imageKey') as HTMLInputElement).value = item?.imageKey ?? 'case-1';
+    (caseForm.elements.namedItem('summary') as HTMLTextAreaElement).value = item?.summary ?? '';
+    (caseForm.elements.namedItem('stack') as HTMLInputElement).value = item ? item.stack.join(', ') : '';
+    (caseForm.elements.namedItem('metrics') as HTMLTextAreaElement).value = item
+      ? item.metrics.map((m) => `${m.value} | ${m.label}`).join('\n')
+      : '99 / 100 | Lighthouse score\n-45% | Load time';
+    (caseForm.elements.namedItem('challenge') as HTMLTextAreaElement).value = item?.challenge ?? '';
+    (caseForm.elements.namedItem('solution') as HTMLTextAreaElement).value = item?.solution ?? '';
+    if (caseHeading) caseHeading.textContent = item ? `Edit Case Study: ${item.client}` : 'Create New Case Study';
+    setStatus(caseStatus, '');
+  };
+
+  const renderCases = () => {
+    if (!caseList) return;
+    caseList.replaceChildren();
+    cases.forEach((item) => {
+      const card = document.createElement('div');
+      card.className =
+        'flex flex-col gap-3 rounded-2xl border border-subtle p-4 sm:flex-row sm:items-center sm:justify-between';
+
+      const info = document.createElement('div');
+      info.className = 'min-w-0';
+      const title = document.createElement('p');
+      title.className = 'mb-0 truncate font-semibold text-default';
+      title.textContent = item.title;
+      const meta = document.createElement('p');
+      meta.className = 'mt-1 mb-0 text-xs text-subtle';
+      meta.textContent = `${item.client} · ${item.year} · ${item.category} · /work/${item.slug}/`;
+      info.append(title, meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'flex shrink-0 flex-wrap gap-2';
+
+      const viewLink = document.createElement('a');
+      viewLink.href = `${endpoints.baseUrl}work/${item.slug}/`;
+      viewLink.target = '_blank';
+      viewLink.rel = 'noopener';
+      viewLink.className = 'btn btn-sm btn-outline-neutral px-4';
+      viewLink.textContent = 'View';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'btn btn-sm btn-neutral px-4';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', () => fillCaseForm(item));
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-sm btn-outline-neutral px-4 text-danger';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', async () => {
+        if (!window.confirm(`Delete "${item.title}"?`)) return;
+        const res = await fetch(`${endpoints.cases}?slug=${encodeURIComponent(item.slug)}`, { method: 'DELETE' });
+        const json = (await res.json()) as { cases?: CaseItem[]; error?: string };
+        if (!res.ok) {
+          setStatus(caseStatus, json.error ?? 'Failed to delete case study.', true);
+          return;
+        }
+        cases = json.cases ?? cases.filter((c) => c.slug !== item.slug);
+        renderCases();
+        if ((caseForm?.elements.namedItem('originalSlug') as HTMLInputElement | null)?.value === item.slug) {
+          fillCaseForm();
+        }
+        setStatus(caseStatus, 'Case study deleted.');
+      });
+
+      actions.append(viewLink, editBtn, delBtn);
+      card.append(info, actions);
+      caseList.appendChild(card);
+    });
+  };
+
+  root.querySelector('[data-new-case]')?.addEventListener('click', () => fillCaseForm());
+
+  caseForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const data = new FormData(caseForm);
+    const metricsLines = String(data.get('metrics') ?? '')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const [value, ...rest] = line.split('|');
+        return { value: (value ?? '').trim(), label: rest.join('|').trim() };
+      })
+      .filter((m) => m.value && m.label);
+
+    const payload = {
+      originalSlug: String(data.get('originalSlug') ?? '').trim() || undefined,
+      title: String(data.get('title') ?? '').trim(),
+      slug: String(data.get('slug') ?? '').trim(),
+      client: String(data.get('client') ?? '').trim(),
+      year: Number(data.get('year') ?? new Date().getFullYear()),
+      category: String(data.get('category') ?? 'apps'),
+      imageKey: String(data.get('imageKey') ?? 'case-1').trim(),
+      summary: String(data.get('summary') ?? '').trim(),
+      stack: String(data.get('stack') ?? ''),
+      metrics: metricsLines,
+      challenge: String(data.get('challenge') ?? '').trim(),
+      solution: String(data.get('solution') ?? '').trim(),
+    };
+
+    const res = await fetch(endpoints.cases, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const json = (await res.json()) as { ok?: boolean; caseItem?: CaseItem; cases?: CaseItem[]; error?: string };
+    if (!res.ok) {
+      setStatus(caseStatus, json.error ?? 'Could not save case study.', true);
+      return;
+    }
+    cases = json.cases ?? cases;
+    renderCases();
+    if (json.caseItem) fillCaseForm(json.caseItem);
+    setStatus(caseStatus, 'Case study saved and published live.');
+  });
+
+  /* ---------- Contact Details Update ---------- */
+  const contactForm = root.querySelector<HTMLFormElement>('[data-portal-contact-form]');
+  const contactStatus = root.querySelector<HTMLElement>('[data-portal-contact-status]');
+  contactForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const data = new FormData(contactForm);
+    const payload = {
+      phone: String(data.get('phone') ?? '').trim(),
+      email: String(data.get('email') ?? '').trim(),
+      location: String(data.get('location') ?? '').trim(),
+      about: String(data.get('about') ?? '').trim(),
+    };
+
+    const res = await fetch(endpoints.contact, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const json = (await res.json()) as { ok?: boolean; error?: string };
+    if (!res.ok) {
+      setStatus(contactStatus, json.error ?? 'Could not update contact details.', true);
+      return;
+    }
+    setStatus(contactStatus, 'Contact & footer details updated across the live site.');
+  });
+
+  /* ---------- Inquiries & Subscribers ---------- */
+  const inquiriesList = root.querySelector<HTMLElement>('[data-inquiries-list]');
+  const inquiriesStatus = root.querySelector<HTMLElement>('[data-inquiries-status]');
+  const inquiriesCount = root.querySelector<HTMLElement>('[data-inquiries-count]');
+  const subscribersList = root.querySelector<HTMLElement>('[data-subscribers-list]');
+  const subscribersStatus = root.querySelector<HTMLElement>('[data-subscribers-status]');
+
+  const formatDate = (iso: string) => {
+    try {
+      return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    } catch {
+      return iso;
+    }
+  };
+
+  const renderInquiries = () => {
+    if (inquiriesCount) inquiriesCount.textContent = String(inquiries.length);
+    if (!inquiriesList) return;
+    inquiriesList.replaceChildren();
+
+    if (inquiries.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'mb-0 rounded-2xl border border-subtle p-6 text-center text-sm text-subtle';
+      empty.textContent = 'No contact inquiries yet. Submissions from /contact/ will appear here.';
+      inquiriesList.appendChild(empty);
+      return;
+    }
+
+    inquiries.forEach((inq) => {
+      const card = document.createElement('article');
+      card.className = 'rounded-2xl border border-subtle p-5';
+
+      const top = document.createElement('div');
+      top.className = 'flex flex-wrap items-start justify-between gap-3';
+
+      const who = document.createElement('div');
+      const nameEl = document.createElement('p');
+      nameEl.className = 'mb-0 font-semibold text-default';
+      nameEl.textContent = inq.name;
+      const emailLink = document.createElement('a');
+      emailLink.href = `mailto:${inq.email}`;
+      emailLink.className = 'text-sm text-subtle hover:text-default';
+      emailLink.textContent = inq.email;
+      const meta = document.createElement('p');
+      meta.className = 'mt-1 mb-0 text-xs text-subtle';
+      meta.textContent = `${inq.service} · Budget: ${inq.budget} · ${formatDate(inq.createdAt)}`;
+      who.append(nameEl, emailLink, meta);
+
+      const controls = document.createElement('div');
+      controls.className = 'flex flex-wrap items-center gap-2';
+
+      const select = document.createElement('select');
+      select.className = 'form-select h-9 rounded-full border-subtle bg-muted px-3 text-xs font-semibold';
+      select.setAttribute('aria-label', `Status for ${inq.name}`);
+      (['new', 'replied', 'archived'] as const).forEach((s) => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s.charAt(0).toUpperCase() + s.slice(1);
+        opt.selected = inq.status === s;
+        select.appendChild(opt);
+      });
+      select.addEventListener('change', async () => {
+        const res = await fetch(endpoints.inquiries, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: inq.id, status: select.value }),
+        });
+        const json = (await res.json()) as { inquiries?: InquiryItem[]; error?: string };
+        if (!res.ok) {
+          setStatus(inquiriesStatus, json.error ?? 'Failed to update status.', true);
+          return;
+        }
+        inquiries = json.inquiries ?? inquiries;
+        setStatus(inquiriesStatus, `Marked inquiry from ${inq.name} as ${select.value}.`);
+      });
+
+      const replyLink = document.createElement('a');
+      replyLink.href = `mailto:${inq.email}?subject=${encodeURIComponent(`Re: Your HIVI STUDIO inquiry (${inq.service})`)}`;
+      replyLink.className = 'btn btn-sm btn-neutral px-4';
+      replyLink.textContent = 'Reply';
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-sm btn-outline-neutral px-3 text-danger';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', async () => {
+        if (!window.confirm(`Delete inquiry from "${inq.name}"?`)) return;
+        const res = await fetch(`${endpoints.inquiries}?id=${inq.id}`, { method: 'DELETE' });
+        const json = (await res.json()) as { inquiries?: InquiryItem[]; error?: string };
+        if (!res.ok) {
+          setStatus(inquiriesStatus, json.error ?? 'Failed to delete inquiry.', true);
+          return;
+        }
+        inquiries = json.inquiries ?? inquiries.filter((item) => item.id !== inq.id);
+        renderInquiries();
+        setStatus(inquiriesStatus, 'Inquiry deleted.');
+      });
+
+      controls.append(select, replyLink, delBtn);
+      top.append(who, controls);
+
+      const brief = document.createElement('p');
+      brief.className = 'mt-4 mb-0 whitespace-pre-line rounded-xl bg-muted/60 p-3.5 text-sm leading-[1.6] text-default';
+      brief.textContent = inq.brief;
+
+      card.append(top, brief);
+      inquiriesList.appendChild(card);
+    });
+  };
+
+  const renderSubscribers = () => {
+    if (!subscribersList) return;
+    subscribersList.replaceChildren();
+
+    if (subscribers.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'mb-0 rounded-2xl border border-subtle p-5 text-center text-sm text-subtle';
+      empty.textContent = 'No newsletter subscribers yet.';
+      subscribersList.appendChild(empty);
+      return;
+    }
+
+    subscribers.forEach((sub) => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-2 rounded-2xl border border-subtle px-4 py-3';
+      const left = document.createElement('div');
+      left.className = 'min-w-0';
+      const emailEl = document.createElement('p');
+      emailEl.className = 'mb-0 truncate text-sm font-medium text-default';
+      emailEl.textContent = sub.email;
+      const dateEl = document.createElement('p');
+      dateEl.className = 'mb-0 text-xs text-subtle';
+      dateEl.textContent = formatDate(sub.createdAt);
+      left.append(emailEl, dateEl);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-sm btn-outline-neutral shrink-0 px-3 text-danger';
+      delBtn.textContent = 'Remove';
+      delBtn.addEventListener('click', async () => {
+        const res = await fetch(`${endpoints.subscribers}?id=${sub.id}`, { method: 'DELETE' });
+        const json = (await res.json()) as { subscribers?: SubscriberItem[]; error?: string };
+        if (!res.ok) {
+          setStatus(subscribersStatus, json.error ?? 'Failed to remove subscriber.', true);
+          return;
+        }
+        subscribers = json.subscribers ?? subscribers.filter((item) => item.id !== sub.id);
+        renderSubscribers();
+        setStatus(subscribersStatus, 'Subscriber removed.');
+      });
+
+      row.append(left, delBtn);
+      subscribersList.appendChild(row);
+    });
+  };
+
+  renderPosts();
+  renderCases();
+  renderInquiries();
+  renderSubscribers();
+  if (posts[0]) fillPostForm(posts[0]);
+  if (cases[0]) fillCaseForm(cases[0]);
+}

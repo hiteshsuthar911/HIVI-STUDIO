@@ -1,0 +1,480 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHero from '../../components/PageHero.astro';
+import Icon from '../../components/Icon.astro';
+import { categories, site } from '../../data/site';
+import { getSession } from '../../lib/auth';
+import {
+  CASE_IMAGE_PRESETS,
+  getCases,
+  getContactSettings,
+  getDbInfo,
+  getInquiries,
+  getPosts,
+  getSubscribers,
+} from '../../lib/db';
+import { url } from '../../utils/url';
+
+const session = getSession(Astro.cookies);
+if (!session) {
+  return Astro.redirect(url('/login/'));
+}
+
+const [posts, cases, contact, inquiries, subscribers] = await Promise.all([
+  getPosts(),
+  getCases(),
+  getContactSettings(),
+  getInquiries(),
+  getSubscribers(),
+]);
+const dbInfo = getDbInfo();
+
+const initialData = JSON.stringify({
+  posts,
+  cases,
+  contact,
+  inquiries,
+  subscribers,
+  endpoints: {
+    posts: url('/api/posts'),
+    cases: url('/api/cases'),
+    contact: url('/api/contact'),
+    inquiries: url('/api/inquiries'),
+    subscribers: url('/api/subscribers'),
+    logout: url('/api/auth/logout'),
+    loginRedirect: url('/login/'),
+    baseUrl: url('/'),
+  },
+});
+---
+
+<Layout title={`Admin Portal — ${site.name}`} description="Manage blog posts, case studies, and contact details.">
+  <PageHero
+    eyebrow={`Signed in as ${session.email} · ${dbInfo.label}`}
+    title="HIVI STUDIO Content Portal"
+    description="Create, edit, or delete Blog posts, Case Studies, and Contact details. Changes save directly to the database and reflect live across all pages."
+  />
+
+  <section
+    class="mx-auto max-w-(--container-page) px-5 py-12 md:px-10 lg:py-16 xl:px-20"
+    data-portal-root
+    data-initial={initialData}
+  >
+    {/* Top controls */}
+    <div class="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-white p-5 sm:px-7">
+      <div class="flex flex-wrap gap-3" role="tablist" aria-label="Content sections">
+        <button type="button" role="tab" aria-selected="true" class="btn btn-sm btn-neutral px-6" data-tab-btn="blog">
+          Blog Posts ({posts.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          class="btn btn-sm btn-outline-neutral px-6"
+          data-tab-btn="cases"
+        >
+          Case Studies ({cases.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          class="btn btn-sm btn-outline-neutral px-6"
+          data-tab-btn="contact"
+        >
+          Contact Details
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          class="btn btn-sm btn-outline-neutral px-6"
+          data-tab-btn="inquiries"
+        >
+          Inquiries (<span data-inquiries-count>{inquiries.length}</span>)
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <a href={url('/')} target="_blank" rel="noopener" class="btn btn-sm btn-outline-neutral px-5">
+          View Live Site
+        </a>
+        <button type="button" class="btn btn-sm btn-outline-neutral px-5" data-logout-btn>
+          Sign Out
+        </button>
+      </div>
+    </div>
+
+    {/* Tab 1: Blog Posts */}
+    <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_32rem]" data-tab-panel="blog">
+      <div class="rounded-3xl bg-white p-6 sm:p-8">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <h2 class="heading mb-0 text-2xl">Published Blog Posts</h2>
+          <button type="button" class="btn btn-sm btn-neutral px-5" data-new-post>
+            + New Post
+          </button>
+        </div>
+        <div class="space-y-3" data-posts-list></div>
+      </div>
+
+      <form class="rounded-3xl bg-white p-6 sm:p-8" data-post-form>
+        <h3 class="heading mb-5 text-xl" data-post-heading>
+          Edit Post
+        </h3>
+        <input type="hidden" name="originalSlug" />
+        <div class="space-y-4">
+          <div>
+            <label for="post-title" class="mb-1.5 block text-sm font-semibold">
+              Title *
+            </label>
+            <input
+              id="post-title"
+              name="title"
+              required
+              class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+            />
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="post-slug" class="mb-1.5 block text-sm font-semibold">
+                Slug (optional)
+              </label>
+              <input
+                id="post-slug"
+                name="slug"
+                placeholder="auto-generated-from-title"
+                class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+              />
+            </div>
+            <div>
+              <label for="post-category" class="mb-1.5 block text-sm font-semibold">
+                Category
+              </label>
+              <input
+                id="post-category"
+                name="category"
+                class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+              />
+            </div>
+            <div>
+              <label for="post-readtime" class="mb-1.5 block text-sm font-semibold">
+                Read Time
+              </label>
+              <input
+                id="post-readtime"
+                name="readTime"
+                class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+              />
+            </div>
+            <div>
+              <label for="post-date" class="mb-1.5 block text-sm font-semibold">
+                Date Label
+              </label>
+              <input
+                id="post-date"
+                name="date"
+                class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+              />
+            </div>
+          </div>
+          <div>
+            <label for="post-color" class="mb-1.5 block text-sm font-semibold">
+              Accent Dot Color
+            </label>
+            <select
+              id="post-color"
+              name="color"
+              class="form-select h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+            >
+              <option value="bg-info">Blue (bg-info)</option>
+              <option value="bg-danger">Coral Red (bg-danger)</option>
+              <option value="bg-secondary">Violet (bg-secondary)</option>
+              <option value="bg-primary">Lime (bg-primary)</option>
+            </select>
+          </div>
+          <div>
+            <label for="post-excerpt" class="mb-1.5 block text-sm font-semibold">
+              Excerpt *
+            </label>
+            <textarea
+              id="post-excerpt"
+              name="excerpt"
+              rows="2"
+              required
+              class="form-control rounded-xl border-transparent bg-muted p-3.5 text-sm focus:border-ink focus:bg-white"
+            ></textarea>
+          </div>
+          <div>
+            <label for="post-content" class="mb-1.5 block text-sm font-semibold">
+              Article Body * (separate paragraphs with a blank line)
+            </label>
+            <textarea
+              id="post-content"
+              name="content"
+              rows="6"
+              required
+              class="form-control rounded-xl border-transparent bg-muted p-3.5 text-sm focus:border-ink focus:bg-white"
+            ></textarea>
+          </div>
+          <button type="submit" class="btn btn-neutral w-full justify-between px-6">
+            Save Blog Post <Icon name="arrow-right" size={18} />
+          </button>
+          <p class="mb-0 min-h-5 text-sm text-subtle" role="status" aria-live="polite" data-post-status></p>
+        </div>
+      </form>
+    </div>
+
+    {/* Tab 2: Case Studies */}
+    <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_32rem]" data-tab-panel="cases" hidden>
+      <div class="rounded-3xl bg-white p-6 sm:p-8">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <h2 class="heading mb-0 text-2xl">Published Case Studies</h2>
+          <button type="button" class="btn btn-sm btn-neutral px-5" data-new-case>
+            + New Case Study
+          </button>
+        </div>
+        <div class="space-y-3" data-cases-list></div>
+      </div>
+
+      <form class="rounded-3xl bg-white p-6 sm:p-8" data-case-form>
+        <h3 class="heading mb-5 text-xl" data-case-heading>
+          Edit Case Study
+        </h3>
+        <input type="hidden" name="originalSlug" />
+        <div class="space-y-4">
+          <div>
+            <label for="case-title" class="mb-1.5 block text-sm font-semibold">
+              Project Title *
+            </label>
+            <input
+              id="case-title"
+              name="title"
+              required
+              class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+            />
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="case-slug" class="mb-1.5 block text-sm font-semibold">
+                Slug (optional)
+              </label>
+              <input
+                id="case-slug"
+                name="slug"
+                placeholder="auto-generated"
+                class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+              />
+            </div>
+            <div>
+              <label for="case-client" class="mb-1.5 block text-sm font-semibold">
+                Client Name *
+              </label>
+              <input
+                id="case-client"
+                name="client"
+                required
+                class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+              />
+            </div>
+            <div>
+              <label for="case-year" class="mb-1.5 block text-sm font-semibold">
+                Year
+              </label>
+              <input
+                id="case-year"
+                name="year"
+                type="number"
+                class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+              />
+            </div>
+            <div>
+              <label for="case-category" class="mb-1.5 block text-sm font-semibold">
+                Category
+              </label>
+              <select
+                id="case-category"
+                name="category"
+                class="form-select h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+              >
+                {categories
+                  .filter((c) => c.id !== 'all')
+                  .map((c) => (
+                    <option value={c.id}>{c.label}</option>
+                  ))}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="case-image" class="mb-1.5 block text-sm font-semibold">
+              Image Preset ({CASE_IMAGE_PRESETS.join(', ')}) or URL
+            </label>
+            <input
+              id="case-image"
+              name="imageKey"
+              list="case-image-presets"
+              class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+            />
+            <datalist id="case-image-presets">
+              {CASE_IMAGE_PRESETS.map((preset) => (
+                <option value={preset} />
+              ))}
+            </datalist>
+          </div>
+          <div>
+            <label for="case-summary" class="mb-1.5 block text-sm font-semibold">
+              Summary *
+            </label>
+            <textarea
+              id="case-summary"
+              name="summary"
+              rows="2"
+              required
+              class="form-control rounded-xl border-transparent bg-muted p-3.5 text-sm focus:border-ink focus:bg-white"
+            ></textarea>
+          </div>
+          <div>
+            <label for="case-stack" class="mb-1.5 block text-sm font-semibold">
+              Tech Stack (comma-separated)
+            </label>
+            <input
+              id="case-stack"
+              name="stack"
+              placeholder="Next.js, TypeScript, PostgreSQL"
+              class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+            />
+          </div>
+          <div>
+            <label for="case-metrics" class="mb-1.5 block text-sm font-semibold">
+              Key Metrics (one per line: <code>Value | Label</code>)
+            </label>
+            <textarea
+              id="case-metrics"
+              name="metrics"
+              rows="3"
+              class="form-control rounded-xl border-transparent bg-muted p-3.5 text-sm focus:border-ink focus:bg-white"
+            ></textarea>
+          </div>
+          <div>
+            <label for="case-challenge" class="mb-1.5 block text-sm font-semibold">
+              Challenge
+            </label>
+            <textarea
+              id="case-challenge"
+              name="challenge"
+              rows="2"
+              class="form-control rounded-xl border-transparent bg-muted p-3.5 text-sm focus:border-ink focus:bg-white"
+            ></textarea>
+          </div>
+          <div>
+            <label for="case-solution" class="mb-1.5 block text-sm font-semibold">
+              Engineering Solution
+            </label>
+            <textarea
+              id="case-solution"
+              name="solution"
+              rows="2"
+              class="form-control rounded-xl border-transparent bg-muted p-3.5 text-sm focus:border-ink focus:bg-white"
+            ></textarea>
+          </div>
+          <button type="submit" class="btn btn-neutral w-full justify-between px-6">
+            Save Case Study <Icon name="arrow-right" size={18} />
+          </button>
+          <p class="mb-0 min-h-5 text-sm text-subtle" role="status" aria-live="polite" data-case-status></p>
+        </div>
+      </form>
+    </div>
+
+    {/* Tab 3: Contact Details */}
+    <div class="mt-8" data-tab-panel="contact" hidden>
+      <form class="mx-auto max-w-[44rem] rounded-3xl bg-white p-6 sm:p-10" data-portal-contact-form>
+        <h2 class="heading mb-2 text-2xl">Contact &amp; Footer Details</h2>
+        <p class="mt-0 mb-6 text-[0.9375rem] text-subtle">
+          Updates here immediately apply to the Footer across all pages and the Contact page sidebar.
+        </p>
+
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label for="cfg-phone" class="mb-1.5 block text-sm font-semibold">
+              Phone *
+            </label>
+            <input
+              id="cfg-phone"
+              name="phone"
+              required
+              value={contact.phone}
+              class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
+            />
+          </div>
+          <div>
+            <label for="cfg-email" class="mb-1.5 block text-sm font-semibold">
+              Email *
+            </label>
+            <input
+              id="cfg-email"
+              name="email"
+              type="email"
+              required
+              value={contact.email}
+              class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
+            />
+          </div>
+        </div>
+        <div class="mt-5">
+          <label for="cfg-location" class="mb-1.5 block text-sm font-semibold">
+            Location / Address *
+          </label>
+          <input
+            id="cfg-location"
+            name="location"
+            required
+            value={contact.location}
+            class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
+          />
+        </div>
+        <div class="mt-5">
+          <label for="cfg-about" class="mb-1.5 block text-sm font-semibold">
+            Footer Brand Bio *
+          </label>
+          <textarea
+            id="cfg-about"
+            name="about"
+            rows="3"
+            required
+            class="form-control rounded-2xl border-transparent bg-muted p-4 text-[0.9375rem] focus:border-ink focus:bg-white"
+          >{contact.about}</textarea>
+        </div>
+        <div class="mt-7 flex flex-wrap items-center gap-4">
+          <button type="submit" class="btn btn-neutral px-8">
+            Save Contact Details <Icon name="arrow-right" size={18} />
+          </button>
+          <p class="mb-0 text-sm text-subtle" role="status" aria-live="polite" data-portal-contact-status></p>
+        </div>
+      </form>
+    </div>
+
+    {/* Tab 4: Inquiries & Newsletter Subscribers */}
+    <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]" data-tab-panel="inquiries" hidden>
+      <div class="rounded-3xl bg-white p-6 sm:p-8">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="heading mb-0 text-2xl">Project Inquiries</h2>
+            <p class="mt-1 mb-0 text-sm text-subtle">Submissions from the /contact/ project inquiry form.</p>
+          </div>
+          <p class="mb-0 text-sm text-subtle" role="status" aria-live="polite" data-inquiries-status></p>
+        </div>
+        <div class="space-y-4" data-inquiries-list></div>
+      </div>
+
+      <div class="rounded-3xl bg-white p-6 sm:p-8">
+        <h2 class="heading mb-1 text-xl">Newsletter Subscribers</h2>
+        <p class="mt-0 mb-5 text-sm text-subtle">Emails submitted in the site footer.</p>
+        <p class="mb-3 min-h-5 text-sm text-subtle" role="status" aria-live="polite" data-subscribers-status></p>
+        <div class="space-y-2.5" data-subscribers-list></div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import '../../scripts/portal';
+</script>

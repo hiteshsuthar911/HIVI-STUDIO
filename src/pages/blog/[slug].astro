@@ -1,0 +1,57 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHero from '../../components/PageHero.astro';
+import Icon from '../../components/Icon.astro';
+import Cta from '../../components/Cta.astro';
+import { site } from '../../data/site';
+import { getPostBySlug, getPosts } from '../../lib/db';
+import { url } from '../../utils/url';
+
+const { slug = '' } = Astro.params;
+const post = await getPostBySlug(slug);
+
+if (!post) {
+  return Astro.redirect(url('/blog/'));
+}
+
+const allPosts = await getPosts();
+const idx = allPosts.findIndex((p) => p.slug === post.slug);
+const nextPost = allPosts[(idx + 1) % allPosts.length] ?? post;
+---
+
+<Layout title={`${post.title} — ${site.name}`} description={post.excerpt}>
+  <PageHero
+    eyebrow={`${post.category} · ${post.readTime} · ${post.date}`}
+    title={post.title}
+    description={post.excerpt}
+    backLabel="All Articles"
+    backHref={url('/blog/')}
+  />
+
+  <section class="mx-auto max-w-(--container-page) px-5 py-14 md:px-10 lg:py-20 xl:px-20">
+    <article class="mx-auto max-w-[48rem] rounded-3xl bg-white p-8 sm:p-12" data-reveal>
+      <div class="space-y-6 text-base leading-[1.85] text-default sm:text-lg">
+        {post.content.map((paragraph) => (
+          <p class="mb-0">{paragraph}</p>
+        ))}
+      </div>
+
+      <div class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-subtle pt-8">
+        <div>
+          <p class="mb-1 text-sm text-subtle">Next Article</p>
+          <a
+            href={url(`/blog/${nextPost.slug}/`)}
+            class="heading inline-flex items-center gap-2 text-lg text-default no-underline hover:text-primary-darker"
+          >
+            {nextPost.title} <Icon name="arrow-right" size={18} />
+          </a>
+        </div>
+        <a href={url('/contact/')} class="btn btn-neutral px-8">
+          Talk to an Engineer
+        </a>
+      </div>
+    </article>
+  </section>
+
+  <Cta />
+</Layout>

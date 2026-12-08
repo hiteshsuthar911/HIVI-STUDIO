@@ -1,0 +1,54 @@
+import type { Post } from '../data/site';
+
+export type CaseRecord = {
+  slug: string;
+  title: string;
+  client: string;
+  year: number;
+  category: string;
+  imageKey: string;
+  summary: string;
+  stack: string[];
+  metrics: { label: string; value: string }[];
+  challenge: string;
+  solution: string;
+  sortOrder: number;
+};
+
+export type PostRecord = Post & {
+  sortOrder: number;
+};
+
+export type ContactSettings = {
+  phone: string;
+  email: string;
+  location: string;
+  about: string;
+};
+
+export type InquiryStatus = 'new' | 'replied' | 'archived';
+
+export type InquiryRecord = {
+  id: number;
+  name: string;
+  email: string;
+  service: string;
+  budget: string;
+  brief: string;
+  status: InquiryStatus;
+  createdAt: string;
+};
+
+export type SubscriberRecord = {
+  id: number;
+  email: string;
+  createdAt: string;
+};
+
+export function slugify(input: string): string {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}

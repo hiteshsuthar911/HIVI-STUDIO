@@ -1,0 +1,117 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import { site } from '../data/site';
+import { getSession, isAuthConfigured } from '../lib/auth';
+import { url } from '../utils/url';
+
+if (getSession(Astro.cookies)) {
+  return Astro.redirect(url('/portal/'));
+}
+
+const configured = isAuthConfigured();
+---
+
+<Layout
+  title={`Admin Login — ${site.name}`}
+  description={`Sign in to the ${site.name} content portal to manage blog posts, case studies, and contact details.`}
+>
+  <PageHero
+    eyebrow="Content Portal"
+    title="Sign in to manage Blog, Case Studies & Contact details."
+    description="Protected admin workspace backed by signed HTTP-only sessions and LibSQL / Turso database storage."
+  />
+
+  <section class="mx-auto max-w-(--container-page) px-5 py-14 md:px-10 lg:py-20 xl:px-20">
+    <div class="mx-auto max-w-[32rem] rounded-3xl bg-white p-7 sm:p-10" data-reveal>
+      <h2 class="heading mb-0 text-2xl">Admin Sign In</h2>
+      <p class="mt-2 mb-6 text-[0.9375rem] text-subtle">
+        Use your configured <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> from <code>.env</code>.
+      </p>
+
+      {!configured && (
+        <div class="mb-6 rounded-2xl border border-danger/30 bg-danger/10 p-4 text-sm text-default">
+          Admin credentials are missing. Configure <code>ADMIN_EMAIL</code>, <code>ADMIN_PASSWORD</code>, and{' '}
+          <code>SESSION_SECRET</code> in your <code>.env</code> file.
+        </div>
+      )}
+
+      <form class="space-y-5" data-login-form data-endpoint={url('/api/auth/login')} data-redirect={url('/portal/')}>
+        <div>
+          <label for="login-email" class="mb-2 block text-sm font-semibold">
+            Admin Email
+          </label>
+          <input
+            type="email"
+            id="login-email"
+            name="email"
+            required
+            autocomplete="email"
+            placeholder="hiteshjagdishsuthar@gmail.com"
+            class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
+          />
+        </div>
+        <div>
+          <label for="login-password" class="mb-2 block text-sm font-semibold">
+            Password
+          </label>
+          <input
+            type="password"
+            id="login-password"
+            name="password"
+            required
+            autocomplete="current-password"
+            placeholder="Enter admin password"
+            class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
+          />
+        </div>
+        <button type="submit" class="btn btn-neutral w-full justify-between px-6">
+          Sign In to Portal <Icon name="arrow-right" size={20} />
+        </button>
+        <p class="mb-0 min-h-5 text-sm text-danger" role="status" aria-live="polite" data-login-status></p>
+      </form>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-login-form]');
+  const status = document.querySelector<HTMLElement>('[data-login-status]');
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!status) return;
+    status.textContent = '';
+
+    const data = new FormData(form);
+    const email = String(data.get('email') ?? '').trim();
+    const password = String(data.get('password') ?? '');
+
+    if (!email || !password) {
+      status.textContent = 'Please enter both email and password.';
+      return;
+    }
+
+    const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+
+    try {
+      const res = await fetch(form.dataset.endpoint!, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        status.textContent = json.error ?? 'Sign in failed.';
+        return;
+      }
+      window.location.href = form.dataset.redirect!;
+    } catch {
+      status.textContent = 'Network error while signing in.';
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
+</script>

@@ -1,0 +1,40 @@
+{
+  "name": "mac",
+  "version": "1.0.0",
+  "description": "HIVI STUDIO — a web development agency landing page built with Astro, Hummingbird UI and Tailwind CSS.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "keywords": [
+    "landing page",
+    "agency",
+    "web development",
+    "software engineering",
+    "astro",
+    "hummingbird",
+    "tailwind",
+    "tailwindcss"
+  ],
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "start": "HOST=0.0.0.0 node ./dist/server/entry.mjs",
+    "preview": "astro preview",
+    "zip": "astro build && node build/zip.js",
+    "format": "prettier --write \"**/*.{astro,css,js,mjs,ts,json,md}\""
+  },
+  "dependencies": {
+    "@astrojs/node": "^11.1.15",
+    "@hummingbirdui/hummingbird": "^1.4.1",
+    "@libsql/client": "^0.18.0",
+    "astro": "^7.4.10",
+    "mongodb": "^7.10.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "archiver": "^8.0.0",
+    "prettier": "^3.9.10",
+    "prettier-plugin-astro": "^1.1.2",
+    "tailwindcss": "^4.3.5"
+  }
+}

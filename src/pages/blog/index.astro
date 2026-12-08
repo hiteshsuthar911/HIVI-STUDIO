@@ -1,0 +1,60 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHero from '../../components/PageHero.astro';
+import Icon from '../../components/Icon.astro';
+import Cta from '../../components/Cta.astro';
+import { site } from '../../data/site';
+import { getPosts } from '../../lib/db';
+import { url } from '../../utils/url';
+
+const posts = await getPosts();
+---
+
+<Layout
+  title={`Blog — ${site.name}`}
+  description="Engineering insights on web architecture, Core Web Vitals, headless CMS platforms, and modern TypeScript development."
+>
+  <PageHero
+    eyebrow="Engineering Resources"
+    title="Notes on web architecture, performance, and shipping clean software."
+    description="Practical playbooks from our engineering team on building faster websites and scalable full-stack web apps."
+    ctaLabel="Request an Audit"
+    ctaHref={url('/contact/')}
+  />
+
+  <section class="mx-auto max-w-(--container-page) px-5 py-16 md:px-10 lg:py-24 xl:px-20">
+    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {posts.map((post, i) => (
+        <article class="group/post relative flex flex-col rounded-3xl bg-white p-7 sm:p-8" data-reveal>
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-2 text-sm font-medium text-default">
+              <span class:list={['size-3 rounded-full', post.color]} aria-hidden="true" />
+              {post.category}
+            </span>
+            <span class="text-sm text-subtle">{post.readTime}</span>
+          </div>
+          <h2 class="heading mt-5 mb-0 text-2xl leading-[1.35]">
+            <a href={url(`/blog/${post.slug}/`)} class="text-default no-underline after:absolute after:inset-0">
+              {post.title}
+            </a>
+          </h2>
+          <p class="mt-4 mb-0 text-[0.9375rem] leading-[1.7] text-subtle">{post.excerpt}</p>
+          <div class="mt-auto flex items-center justify-between pt-7">
+            <span class="text-sm text-subtle">{post.date}</span>
+            <span
+              class:list={[
+                'btn btn-arrow pointer-events-none shrink-0',
+                i === 0 ? 'btn-neutral' : 'btn-outline-neutral group-hover/post:bg-ink group-hover/post:text-white',
+              ]}
+              aria-hidden="true"
+            >
+              <Icon name="arrow-right" size={24} />
+            </span>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <Cta />
+</Layout>
