@@ -206,6 +206,7 @@ if (msBuyForm) {
   const printBtn = invoiceCard?.querySelector<HTMLButtonElement>('[data-invoice-print]');
   const newOrderBtn = invoiceCard?.querySelector<HTMLButtonElement>('[data-invoice-new]');
   const downloadLink = invoiceCard?.querySelector<HTMLAnchorElement>('[data-invoice-download]');
+  const invNotice = invoiceCard?.querySelector<HTMLElement>('[data-inv-notice]');
 
   type OrderReceipt = {
     orderRef: string;
@@ -269,9 +270,18 @@ if (msBuyForm) {
     });
   };
 
-  const showInvoice = (ord: OrderReceipt, receiptToken: string) => {
+  const showInvoice = (ord: OrderReceipt, receiptToken: string, noticeMessage = '') => {
     if (!invoiceCard) return;
     const isPaid = ord.paymentStatus === 'paid';
+    if (invNotice) {
+      if (noticeMessage) {
+        invNotice.textContent = noticeMessage;
+        invNotice.classList.remove('hidden');
+      } else {
+        invNotice.textContent = '';
+        invNotice.classList.add('hidden');
+      }
+    }
     setInvText('[data-inv-status]', isPaid ? 'Paid' : ord.paymentStatus.replaceAll('-', ' ').toUpperCase());
     setInvText('[data-inv-ref]', ord.orderRef);
     setInvText('[data-inv-date]', formatInvoiceDate(ord.paidAt || ord.createdAt));
@@ -411,9 +421,12 @@ if (msBuyForm) {
       }
 
       if (order.mode !== 'razorpay') {
-        setBuyStatus(`${order.message} (Reference: ${order.orderRef})`, 'success');
+        const noticeMsg =
+          order.message ??
+          'Order saved, but Razorpay Checkout could not launch because RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET are missing on the server.';
+        setBuyStatus(`${noticeMsg} (Reference: ${order.orderRef})`, 'info');
         if (order.order) {
-          showInvoice(order.order, order.receiptToken ?? '');
+          showInvoice(order.order, order.receiptToken ?? '', noticeMsg);
         }
         if (submitBtn) submitBtn.disabled = false;
         return;
