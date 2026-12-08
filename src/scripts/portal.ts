@@ -480,13 +480,33 @@ if (root) {
         contactLine.appendChild(phoneSpan);
       }
       if (inq.website) {
-        const siteLink = document.createElement('a');
-        siteLink.href = inq.website.startsWith('http') ? inq.website : `https://${inq.website}`;
-        siteLink.target = '_blank';
-        siteLink.rel = 'noopener noreferrer';
-        siteLink.className = 'text-subtle underline hover:text-default';
-        siteLink.textContent = inq.website;
-        contactLine.appendChild(siteLink);
+        const rawSite = inq.website.trim();
+        const candidate = /^https?:\/\//i.test(rawSite) ? rawSite : `https://${rawSite}`;
+        let safeSite = '';
+        try {
+          const parsed = new URL(candidate);
+          if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+            if (parsed.protocol === 'http:' && parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1') {
+              parsed.protocol = 'https:';
+            }
+            safeSite = parsed.toString();
+          }
+        } catch {
+          safeSite = '';
+        }
+        if (safeSite) {
+          const siteLink = document.createElement('a');
+          siteLink.href = safeSite;
+          siteLink.target = '_blank';
+          siteLink.rel = 'noopener noreferrer';
+          siteLink.className = 'text-subtle underline hover:text-default';
+          siteLink.textContent = inq.website;
+          contactLine.appendChild(siteLink);
+        } else {
+          const siteSpan = document.createElement('span');
+          siteSpan.textContent = `· ${inq.website}`;
+          contactLine.appendChild(siteSpan);
+        }
       }
       const metaParts = [inq.service, `Budget: ${inq.budget}`];
       if (inq.timeline) metaParts.push(`Timeline: ${inq.timeline}`);

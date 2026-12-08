@@ -3,7 +3,7 @@ import { Image } from 'astro:assets';
 import Icon from './Icon.astro';
 import { msPro } from '../data/ms-pro';
 import { getProducts, resolveCaseImage } from '../lib/db';
-import { url } from '../utils/url';
+import { isExternalHref, safeHref, url } from '../utils/url';
 
 const products = await getProducts();
 const featured = products.slice(0, 3);
@@ -69,8 +69,10 @@ const statusLabel = (s: string) => (s === 'coming-soon' ? 'Coming Soon' : s === 
     <div class="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
       {featured.map((product) => {
         const img = resolveCaseImage(product.imageKey);
-        const buyHref = product.buyUrl || url(`/contact/?product=${encodeURIComponent(product.title)}`);
-        const externalBuy = Boolean(product.buyUrl);
+        const safeBuyUrl = safeHref(product.buyUrl);
+        const safeDemoUrl = safeHref(product.demoUrl);
+        const buyHref = safeBuyUrl || url(`/contact/?product=${encodeURIComponent(product.title)}`);
+        const externalBuy = isExternalHref(safeBuyUrl);
         return (
           <article class="group/prod flex flex-col overflow-hidden rounded-3xl bg-white" data-reveal>
             <a href={url(`/products/${product.slug}/`)} class="block overflow-hidden">
@@ -124,13 +126,18 @@ const statusLabel = (s: string) => (s === 'coming-soon' ? 'Coming Soon' : s === 
                 <a
                   href={buyHref}
                   target={externalBuy ? '_blank' : undefined}
-                  rel={externalBuy ? 'noopener' : undefined}
+                  rel={externalBuy ? 'noopener noreferrer' : undefined}
                   class="btn btn-sm btn-neutral px-5"
                 >
                   {externalBuy ? 'Buy Now' : 'Get License'} <Icon name="arrow-right" size={16} />
                 </a>
-                {product.demoUrl && (
-                  <a href={product.demoUrl} target="_blank" rel="noopener" class="btn btn-sm btn-outline-neutral px-5">
+                {safeDemoUrl && (
+                  <a
+                    href={safeDemoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-sm btn-outline-neutral px-5"
+                  >
                     Live Demo
                   </a>
                 )}

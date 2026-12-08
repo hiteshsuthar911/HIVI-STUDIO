@@ -23,6 +23,6 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
     return Response.json({ error: 'Invalid email or password.' }, { status: 401 });
   }
 
-  setSessionCookie(cookies, email, url);
+  setSessionCookie(cookies, email, url, request);
   return Response.json({ ok: true });
 };

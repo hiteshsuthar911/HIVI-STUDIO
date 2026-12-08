@@ -6,7 +6,7 @@ import Icon from '../../components/Icon.astro';
 import Cta from '../../components/Cta.astro';
 import { site } from '../../data/site';
 import { getProductBySlug, resolveCaseImage } from '../../lib/db';
-import { url } from '../../utils/url';
+import { isExternalHref, safeHref, url } from '../../utils/url';
 
 const { slug = '' } = Astro.params;
 const product = await getProductBySlug(slug);
@@ -16,8 +16,10 @@ if (!product) {
 }
 
 const img = resolveCaseImage(product.imageKey);
-const buyHref = product.buyUrl || url(`/contact/?product=${encodeURIComponent(product.title)}`);
-const externalBuy = Boolean(product.buyUrl);
+const safeBuyUrl = safeHref(product.buyUrl);
+const safeDemoUrl = safeHref(product.demoUrl);
+const buyHref = safeBuyUrl || url(`/contact/?product=${encodeURIComponent(product.title)}`);
+const externalBuy = isExternalHref(safeBuyUrl);
 const statusLabel = product.status === 'coming-soon' ? 'Coming Soon' : product.status === 'beta' ? 'Beta' : 'Available';
 ---
 
@@ -79,16 +81,16 @@ const statusLabel = product.status === 'coming-soon' ? 'Coming Soon' : product.s
           <a
             href={buyHref}
             target={externalBuy ? '_blank' : undefined}
-            rel={externalBuy ? 'noopener' : undefined}
+            rel={externalBuy ? 'noopener noreferrer' : undefined}
             class="btn btn-neutral w-full justify-between px-6"
           >
             {externalBuy ? 'Buy Now' : 'Get License'} <Icon name="arrow-right" size={18} />
           </a>
-          {product.demoUrl && (
+          {safeDemoUrl && (
             <a
-              href={product.demoUrl}
+              href={safeDemoUrl}
               target="_blank"
-              rel="noopener"
+              rel="noopener noreferrer"
               class="btn btn-outline-neutral w-full justify-center"
             >
               Launch Live Demo

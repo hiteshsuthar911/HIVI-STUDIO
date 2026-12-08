@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getSession } from '../../lib/auth';
 import { createInquiry, deleteInquiry, getInquiries, updateInquiryStatus, type InquiryStatus } from '../../lib/db';
+import { safeHref } from '../../utils/url';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const VALID_STATUSES = new Set<InquiryStatus>(['new', 'replied', 'archived']);
@@ -27,7 +28,7 @@ export const POST: APIRoute = async ({ request }) => {
   const service = String(body.service ?? 'web-app').trim();
   const budget = String(body.budget ?? '10k-25k').trim();
   const timeline = String(body.timeline ?? '').trim();
-  const website = String(body.website ?? '').trim();
+  const website = safeHref(String(body.website ?? ''));
   const deliverables = Array.isArray(body.deliverables)
     ? body.deliverables.map((d) => String(d).trim()).filter(Boolean)
     : [];

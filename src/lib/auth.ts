@@ -82,12 +82,14 @@ export function getSession(cookies: AstroCookies): { email: string } | null {
   return verifySessionToken(cookies.get(SESSION_COOKIE)?.value);
 }
 
-export function setSessionCookie(cookies: AstroCookies, email: string, requestUrl: URL): void {
+export function setSessionCookie(cookies: AstroCookies, email: string, requestUrl: URL, request?: Request): void {
   const token = createSessionToken(email);
+  const forwardedProto = request?.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  const isHttps = requestUrl.protocol === 'https:' || forwardedProto === 'https';
   cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: requestUrl.protocol === 'https:',
+    secure: isHttps,
     path: '/',
     maxAge: SESSION_TTL_MS / 1000,
   });

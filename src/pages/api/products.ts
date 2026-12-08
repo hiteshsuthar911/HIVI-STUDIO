@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getSession } from '../../lib/auth';
 import { deleteProduct, getProducts, upsertProduct, type ProductStatus } from '../../lib/db';
+import { safeHref } from '../../utils/url';
 
 const VALID_STATUSES = new Set<ProductStatus>(['live', 'beta', 'coming-soon']);
 
@@ -45,6 +46,14 @@ export const POST: APIRoute = async ({ request, cookies }) => {
         .map((s) => s.trim())
         .filter(Boolean);
 
+  const rawDemoUrl = String(body.demoUrl ?? '').trim();
+  const rawBuyUrl = String(body.buyUrl ?? '').trim();
+  const demoUrl = safeHref(rawDemoUrl);
+  const buyUrl = safeHref(rawBuyUrl);
+  if ((rawDemoUrl && !demoUrl) || (rawBuyUrl && !buyUrl)) {
+    return Response.json({ error: 'Demo and Checkout URLs must use HTTPS or an internal path.' }, { status: 400 });
+  }
+
   try {
     const product = await upsertProduct({
       slug: String(body.slug ?? ''),
@@ -55,8 +64,8 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       billingType: String(body.billingType ?? 'One-time'),
       status,
       imageKey: String(body.imageKey ?? 'case-1'),
-      demoUrl: String(body.demoUrl ?? ''),
-      buyUrl: String(body.buyUrl ?? ''),
+      demoUrl,
+      buyUrl,
       features,
       stack,
       description: String(body.description ?? ''),
