@@ -236,6 +236,100 @@ if (newsletter) {
   });
 }
 
+/* ---------- custom select dropdowns ---------- */
+const customSelects = [...document.querySelectorAll<HTMLElement>('[data-custom-select]')];
+if (customSelects.length > 0) {
+  const closeAll = (except?: HTMLElement) => {
+    for (const root of customSelects) {
+      if (root === except) continue;
+      const trigger = root.querySelector<HTMLButtonElement>('[data-select-trigger]');
+      const menu = root.querySelector<HTMLElement>('[data-select-menu]');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+      if (menu) menu.hidden = true;
+    }
+  };
+
+  for (const root of customSelects) {
+    const trigger = root.querySelector<HTMLButtonElement>('[data-select-trigger]')!;
+    const menu = root.querySelector<HTMLElement>('[data-select-menu]')!;
+    const input = root.querySelector<HTMLInputElement>('[data-select-input]')!;
+    const labelEl = root.querySelector<HTMLElement>('[data-select-label]')!;
+    const options = [...menu.querySelectorAll<HTMLElement>('[role="option"]')];
+
+    const isOpen = () => trigger.getAttribute('aria-expanded') === 'true';
+
+    const setOpen = (open: boolean, focusSelected = false) => {
+      if (open) closeAll(root);
+      trigger.setAttribute('aria-expanded', String(open));
+      menu.hidden = !open;
+      if (open && focusSelected) {
+        const selectedOpt = options.find((o) => o.getAttribute('aria-selected') === 'true') ?? options[0];
+        selectedOpt?.focus();
+      }
+    };
+
+    const selectOption = (opt: HTMLElement, returnFocus = true) => {
+      const value = opt.dataset.value ?? '';
+      const label = opt.dataset.label ?? opt.textContent?.trim() ?? '';
+      input.value = value;
+      labelEl.textContent = label;
+      options.forEach((o) => o.setAttribute('aria-selected', String(o === opt)));
+      setOpen(false);
+      if (returnFocus) trigger.focus();
+    };
+
+    trigger.addEventListener('click', () => setOpen(!isOpen()));
+    trigger.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        setOpen(true, true);
+      } else if (event.key === 'Escape' && isOpen()) {
+        event.preventDefault();
+        setOpen(false);
+      }
+    });
+
+    options.forEach((opt, idx) => {
+      opt.addEventListener('click', () => selectOption(opt));
+      opt.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          options[(idx + 1) % options.length]?.focus();
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          options[(idx - 1 + options.length) % options.length]?.focus();
+        } else if (event.key === 'Home') {
+          event.preventDefault();
+          options[0]?.focus();
+        } else if (event.key === 'End') {
+          event.preventDefault();
+          options[options.length - 1]?.focus();
+        } else if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          selectOption(opt);
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          setOpen(false);
+          trigger.focus();
+        } else if (event.key === 'Tab') {
+          setOpen(false);
+        }
+      });
+    });
+
+    root.closest('form')?.addEventListener('reset', () => {
+      const defVal = root.dataset.defaultValue ?? options[0]?.dataset.value ?? '';
+      const defOpt = options.find((o) => o.dataset.value === defVal) ?? options[0];
+      if (defOpt) selectOption(defOpt, false);
+    });
+  }
+
+  document.addEventListener('click', (event) => {
+    const target = event.target as Element;
+    if (!target.closest('[data-custom-select]')) closeAll();
+  });
+}
+
 /* ---------- contact inquiry form ---------- */
 const contactForm = document.querySelector<HTMLFormElement>('[data-contact-form]');
 if (contactForm) {

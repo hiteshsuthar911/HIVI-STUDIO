@@ -2,9 +2,26 @@
 import Layout from '../layouts/Layout.astro';
 import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
+import CustomSelect, { type SelectOption } from '../components/CustomSelect.astro';
 import { site } from '../data/site';
 import { getContactSettings } from '../lib/db';
 import { url } from '../utils/url';
+
+const serviceOptions: SelectOption[] = [
+  { value: 'web-app', label: 'Custom Web Application', hint: 'SaaS, portals & full-stack apps' },
+  { value: 'frontend', label: 'UI/UX & Frontend Engineering', hint: 'Design systems, React & Astro sites' },
+  { value: 'ecommerce', label: 'E-Commerce & Headless CMS', hint: 'Fast storefronts & content platforms' },
+  { value: 'audit', label: 'Technical / Performance Audit', hint: 'Speed, Core Web Vitals & architecture' },
+  { value: 'custom', label: 'Other / Custom Scope', hint: 'Tell us what you need below' },
+];
+
+const budgetOptions: SelectOption[] = [
+  { value: '10k-25k', label: '$10k – $25k', hint: 'MVP sprint or marketing site' },
+  { value: '25k-50k', label: '$25k – $50k', hint: 'Full-stack product build' },
+  { value: '50k-100k', label: '$50k – $100k', hint: 'Multi-sprint platform & integrations' },
+  { value: '100k+', label: '$100k+', hint: 'Enterprise architecture or retainer' },
+  { value: 'flexible', label: 'Flexible / Not sure yet', hint: 'We can help scope it together' },
+];
 
 const contact = await getContactSettings();
 const contactItems = [
@@ -65,36 +82,8 @@ const contactItems = [
               class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
             />
           </div>
-          <div>
-            <label for="contact-service" class="mb-2 block text-sm font-semibold">
-              Project Type
-            </label>
-            <select
-              id="contact-service"
-              name="service"
-              class="form-select h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
-            >
-              <option value="web-app">Custom Web Application</option>
-              <option value="frontend">UI/UX & Frontend Engineering</option>
-              <option value="ecommerce">E-Commerce & Headless CMS</option>
-              <option value="audit">Technical / Performance Audit</option>
-            </select>
-          </div>
-          <div>
-            <label for="contact-budget" class="mb-2 block text-sm font-semibold">
-              Estimated Budget
-            </label>
-            <select
-              id="contact-budget"
-              name="budget"
-              class="form-select h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
-            >
-              <option value="10k-25k">$10k – $25k</option>
-              <option value="25k-50k">$25k – $50k</option>
-              <option value="50k-100k">$50k – $100k</option>
-              <option value="100k+">$100k+</option>
-            </select>
-          </div>
+          <CustomSelect id="contact-service" name="service" label="Project Type" options={serviceOptions} />
+          <CustomSelect id="contact-budget" name="budget" label="Estimated Budget" options={budgetOptions} />
         </div>
 
         <div class="mt-5">
