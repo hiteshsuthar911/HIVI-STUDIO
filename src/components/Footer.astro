@@ -59,6 +59,8 @@ const contactItems = [
             <li>
               <a
                 href={s.href}
+                target={s.href.startsWith('http') ? '_blank' : undefined}
+                rel={s.href.startsWith('http') ? 'noopener noreferrer' : undefined}
                 class="grid size-11 place-items-center rounded-full bg-white text-ink transition-colors hover:bg-primary"
                 aria-label={s.label}
               >

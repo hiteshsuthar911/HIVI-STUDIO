@@ -565,7 +565,7 @@ export const footer = {
     { label: 'Facebook', icon: 'facebook-f', href: '#' },
     { label: 'Twitter', icon: 'twitter', href: '#' },
     { label: 'LinkedIn', icon: 'linkedin-in', href: '#' },
-    { label: 'Instagram', icon: 'instagram', href: '#' },
+    { label: 'Instagram', icon: 'instagram', href: 'https://www.instagram.com/hivistudio.in/' },
   ],
   columns: [
     {
