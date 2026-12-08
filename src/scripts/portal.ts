@@ -87,6 +87,8 @@ type OrderItem = {
   teamSize: string;
   notes: string;
   paymentStatus: 'pending' | 'paid' | 'invoice-requested' | 'fulfilled';
+  paymentMethod?: string;
+  paidAt?: string;
   razorpayOrderId: string;
   razorpayPaymentId: string;
   createdAt: string;
@@ -793,13 +795,21 @@ if (root) {
       contact.className = 'mt-0.5 mb-0 text-xs text-subtle';
       const parts = [ord.email, ord.phone];
       if (ord.gstNumber) parts.push(`GSTIN: ${ord.gstNumber}`);
+      if (ord.paymentMethod) parts.push(`Mode: ${ord.paymentMethod}`);
       if (ord.razorpayPaymentId) parts.push(`RZP Payment: ${ord.razorpayPaymentId}`);
-      parts.push(formatDate(ord.createdAt));
+      parts.push(formatDate(ord.paidAt || ord.createdAt));
       contact.textContent = parts.join(' · ');
       info.append(title, buyer, contact);
 
       const controls = document.createElement('div');
       controls.className = 'flex flex-wrap items-center gap-2';
+
+      const invoiceLink = document.createElement('a');
+      const basePrefix = endpoints.baseUrl.replace(/\/$/, '');
+      invoiceLink.href = `${basePrefix}/api/orders/invoice?orderRef=${encodeURIComponent(ord.orderRef)}`;
+      invoiceLink.download = `HIVI-STUDIO-Invoice-${ord.orderRef}.pdf`;
+      invoiceLink.className = 'btn btn-sm btn-outline-neutral px-3';
+      invoiceLink.textContent = 'Invoice PDF';
 
       const select = document.createElement('select');
       select.className = 'form-select h-9 rounded-full border-subtle bg-muted px-3 text-xs font-semibold';
@@ -843,7 +853,7 @@ if (root) {
         setStatus(ordersStatus, 'Order deleted.');
       });
 
-      controls.append(select, delBtn);
+      controls.append(invoiceLink, select, delBtn);
       top.append(info, controls);
       card.appendChild(top);
 

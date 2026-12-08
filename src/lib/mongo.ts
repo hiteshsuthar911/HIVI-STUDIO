@@ -447,9 +447,20 @@ export async function mongoGetOrders(): Promise<OrderRecord[]> {
     .toArray();
 }
 
+export async function mongoGetOrderByRef(orderRef: string): Promise<OrderRecord | null> {
+  const db = await getMongoDb();
+  return db.collection<OrderRecord>('orders').findOne({ orderRef }, { projection: { _id: 0 } });
+}
+
 export async function mongoUpdateOrderPayment(
   orderRef: string,
-  patch: { paymentStatus?: OrderStatus; razorpayOrderId?: string; razorpayPaymentId?: string },
+  patch: {
+    paymentStatus?: OrderStatus;
+    paymentMethod?: string;
+    paidAt?: string;
+    razorpayOrderId?: string;
+    razorpayPaymentId?: string;
+  },
 ): Promise<OrderRecord | null> {
   const db = await getMongoDb();
   const col = db.collection<OrderRecord>('orders');

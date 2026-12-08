@@ -96,3 +96,16 @@ export function setSessionCookie(cookies: AstroCookies, email: string, requestUr
 export function clearSessionCookie(cookies: AstroCookies): void {
   cookies.delete(SESSION_COOKIE, { path: '/' });
 }
+
+export function createReceiptToken(orderRef: string): string {
+  const { sessionSecret } = getAuthConfig();
+  if (sessionSecret.length < 16) return '';
+  return sign(`receipt:${orderRef}`, sessionSecret);
+}
+
+export function verifyReceiptToken(orderRef: string, token: string): boolean {
+  if (!orderRef || !token) return false;
+  const expected = createReceiptToken(orderRef);
+  if (!expected) return false;
+  return safeEqual(token, expected);
+}

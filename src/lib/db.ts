@@ -18,6 +18,7 @@ import {
   mongoGetCases,
   mongoGetContactSettings,
   mongoGetInquiries,
+  mongoGetOrderByRef,
   mongoGetOrders,
   mongoGetPostBySlug,
   mongoGetPosts,
@@ -212,6 +213,8 @@ async function ensureReady(): Promise<Client> {
             team_size TEXT NOT NULL DEFAULT '',
             notes TEXT NOT NULL DEFAULT '',
             payment_status TEXT NOT NULL DEFAULT 'pending',
+            payment_method TEXT NOT NULL DEFAULT '',
+            paid_at TEXT NOT NULL DEFAULT '',
             razorpay_order_id TEXT NOT NULL DEFAULT '',
             razorpay_payment_id TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL
@@ -790,8 +793,8 @@ export async function createOrder(input: Omit<OrderRecord, 'id' | 'createdAt'>):
             order_ref, product_slug, product_name, plan_id, plan_name, amount_inr,
             name, email, phone, business_name, business_location, gst_number,
             business_type, deployment, team_size, notes, payment_status,
-            razorpay_order_id, razorpay_payment_id, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            payment_method, paid_at, razorpay_order_id, razorpay_payment_id, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     args: [
       input.orderRef,
       input.productSlug,
@@ -810,6 +813,8 @@ export async function createOrder(input: Omit<OrderRecord, 'id' | 'createdAt'>):
       input.teamSize,
       input.notes,
       input.paymentStatus,
+      input.paymentMethod ?? '',
+      input.paidAt ?? '',
       input.razorpayOrderId,
       input.razorpayPaymentId,
       createdAt,
@@ -841,15 +846,29 @@ export async function getOrders(): Promise<OrderRecord[]> {
     teamSize: String(row.team_size ?? ''),
     notes: String(row.notes ?? ''),
     paymentStatus: (String(row.payment_status) as OrderStatus) || 'pending',
+    paymentMethod: String(row.payment_method ?? ''),
+    paidAt: String(row.paid_at ?? ''),
     razorpayOrderId: String(row.razorpay_order_id ?? ''),
     razorpayPaymentId: String(row.razorpay_payment_id ?? ''),
     createdAt: String(row.created_at),
   }));
 }
 
+export async function getOrderByRef(orderRef: string): Promise<OrderRecord | null> {
+  if (useMongo()) return mongoGetOrderByRef(orderRef);
+  const all = await getOrders();
+  return all.find((o) => o.orderRef === orderRef) ?? null;
+}
+
 export async function updateOrderPayment(
   orderRef: string,
-  patch: { paymentStatus?: OrderStatus; razorpayOrderId?: string; razorpayPaymentId?: string },
+  patch: {
+    paymentStatus?: OrderStatus;
+    paymentMethod?: string;
+    paidAt?: string;
+    razorpayOrderId?: string;
+    razorpayPaymentId?: string;
+  },
 ): Promise<OrderRecord | null> {
   if (useMongo()) return mongoUpdateOrderPayment(orderRef, patch);
   const client = await ensureReady();
@@ -858,6 +877,14 @@ export async function updateOrderPayment(
   if (patch.paymentStatus !== undefined) {
     sets.push('payment_status = ?');
     args.push(patch.paymentStatus);
+  }
+  if (patch.paymentMethod !== undefined) {
+    sets.push('payment_method = ?');
+    args.push(patch.paymentMethod);
+  }
+  if (patch.paidAt !== undefined) {
+    sets.push('paid_at = ?');
+    args.push(patch.paidAt);
   }
   if (patch.razorpayOrderId !== undefined) {
     sets.push('razorpay_order_id = ?');
@@ -871,8 +898,7 @@ export async function updateOrderPayment(
     args.push(orderRef);
     await client.execute({ sql: `UPDATE orders SET ${sets.join(', ')} WHERE order_ref = ?`, args });
   }
-  const all = await getOrders();
-  return all.find((o) => o.orderRef === orderRef) ?? null;
+  return getOrderByRef(orderRef);
 }
 
 export async function deleteOrder(id: number): Promise<void> {

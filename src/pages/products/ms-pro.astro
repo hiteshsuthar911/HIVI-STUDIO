@@ -242,7 +242,7 @@ const teamSizes: SelectOption[] = [
       class="panel-dark mx-auto max-w-(--container-panel) rounded-[2rem] bg-[url(/images/bg-2.png)] bg-cover px-5 py-14 md:px-10 lg:px-16 lg:py-20"
       data-reveal
     >
-      <div class="max-w-[46rem]">
+      <div class="max-w-[46rem]" data-ms-buy-header>
         <p class="mb-3 text-sm font-medium tracking-[0.08em] text-primary uppercase">Purchase &amp; Activation</p>
         <h2 class="heading mb-0 text-[clamp(2rem,1.4rem+2vw,3.125rem)] text-white">
           Buy MS Pro — Business Details &amp; Razorpay Checkout
@@ -259,6 +259,7 @@ const teamSizes: SelectOption[] = [
         data-ms-buy-form
         data-create-endpoint={url('/api/razorpay/create-order')}
         data-verify-endpoint={url('/api/razorpay/verify')}
+        data-invoice-endpoint={url('/api/orders/invoice')}
         novalidate
       >
         {/* Step 1: Buyer & Business Information */}
@@ -420,8 +421,171 @@ const teamSizes: SelectOption[] = [
             Pay with Razorpay <Icon name="arrow-right" size={20} />
           </button>
         </div>
-        <p class="mt-3 mb-0 min-h-5 text-sm text-subtle" role="status" aria-live="polite" data-ms-buy-status></p>
+        <div
+          class="mt-4 hidden rounded-2xl border px-4 py-3.5 text-sm font-medium"
+          role="status"
+          aria-live="polite"
+          data-ms-buy-status
+        ></div>
       </form>
+
+      {/* Official Payment Receipt & Invoice (revealed on payment/order completion) */}
+      <div
+        class="mt-10 hidden overflow-hidden rounded-3xl bg-white text-default shadow-2xl"
+        data-ms-invoice
+        tabindex="-1"
+      >
+        <div class="border-b-4 border-primary bg-ink px-6 py-7 text-white sm:px-10">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p class="mb-1 text-xs font-semibold tracking-[0.1em] text-primary uppercase">
+                Official Payment Receipt &amp; Tax Invoice
+              </p>
+              <h3 class="heading mb-0 text-2xl text-white sm:text-3xl">HIVI STUDIO</h3>
+              <p class="mt-1 mb-0 text-xs text-white/70">
+                Mumbai, Maharashtra, India · hiteshjagdishsuthar@gmail.com · +91 8657980421
+              </p>
+            </div>
+            <div class="text-left sm:text-right">
+              <span
+                class="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1 text-xs font-bold tracking-wide text-ink uppercase"
+                data-inv-status
+              >
+                Paid
+              </span>
+              <p class="mt-2 mb-0 font-mono text-sm font-semibold text-white" data-inv-ref>
+                MSPRO-
+              </p>
+              <p class="mt-0.5 mb-0 text-xs text-white/70" data-inv-date>
+                —
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-6 sm:p-10">
+          <div class="grid gap-6 md:grid-cols-2">
+            {/* Billed To */}
+            <div class="rounded-2xl border border-subtle bg-muted/40 p-5">
+              <p class="mb-3 text-xs font-semibold tracking-[0.08em] text-subtle uppercase">
+                Billed To · Licensee Details
+              </p>
+              <dl class="mb-0 space-y-2 text-sm">
+                <div class="flex justify-between gap-4">
+                  <dt class="text-subtle">Business Name</dt>
+                  <dd class="mb-0 text-right font-semibold" data-inv-business>
+                    —
+                  </dd>
+                </div>
+                <div class="flex justify-between gap-4">
+                  <dt class="text-subtle">Contact Person</dt>
+                  <dd class="mb-0 text-right font-semibold" data-inv-name>
+                    —
+                  </dd>
+                </div>
+                <div class="flex justify-between gap-4">
+                  <dt class="text-subtle">Email</dt>
+                  <dd class="mb-0 text-right break-all" data-inv-email>
+                    —
+                  </dd>
+                </div>
+                <div class="flex justify-between gap-4">
+                  <dt class="text-subtle">Phone / WhatsApp</dt>
+                  <dd class="mb-0 text-right" data-inv-phone>
+                    —
+                  </dd>
+                </div>
+                <div class="flex justify-between gap-4">
+                  <dt class="text-subtle">Location</dt>
+                  <dd class="mb-0 text-right" data-inv-location>
+                    —
+                  </dd>
+                </div>
+                <div class="flex justify-between gap-4">
+                  <dt class="text-subtle">GSTIN</dt>
+                  <dd class="mb-0 text-right font-mono" data-inv-gst>
+                    —
+                  </dd>
+                </div>
+                <div class="flex justify-between gap-4">
+                  <dt class="text-subtle">Category</dt>
+                  <dd class="mb-0 text-right" data-inv-category>
+                    —
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            {/* Payment & Transaction Info */}
+            <div class="rounded-2xl border border-subtle bg-muted/40 p-5">
+              <p class="mb-3 text-xs font-semibold tracking-[0.08em] text-subtle uppercase">
+                Transaction &amp; Payment Details
+              </p>
+              <dl class="mb-0 space-y-2 text-sm">
+                <div class="flex justify-between gap-4">
+                  <dt class="text-subtle">Selected Plan</dt>
+                  <dd class="mb-0 text-right font-semibold" data-inv-plan>
+                    —
+                  </dd>
+                </div>
+                <div class="flex justify-between gap-4">
+                  <dt class="text-subtle">Mode of Payment</dt>
+                  <dd class="mb-0 text-right font-semibold text-primary-darker" data-inv-mode>
+                    —
+                  </dd>
+                </div>
+                <div class="flex justify-between gap-4">
+                  <dt class="text-subtle">Transaction ID</dt>
+                  <dd class="mb-0 text-right font-mono text-xs sm:text-sm break-all" data-inv-payment-id>
+                    —
+                  </dd>
+                </div>
+                <div class="flex justify-between gap-4">
+                  <dt class="text-subtle">Razorpay Order ID</dt>
+                  <dd class="mb-0 text-right font-mono text-xs sm:text-sm break-all" data-inv-order-id>
+                    —
+                  </dd>
+                </div>
+                <div class="flex justify-between gap-4">
+                  <dt class="text-subtle">Deployment</dt>
+                  <dd class="mb-0 text-right" data-inv-deployment>
+                    —
+                  </dd>
+                </div>
+                <div class="flex justify-between gap-4">
+                  <dt class="text-subtle">Team / Terminals</dt>
+                  <dd class="mb-0 text-right" data-inv-team>
+                    —
+                  </dd>
+                </div>
+                <div class="flex justify-between gap-4 border-t border-subtle pt-2">
+                  <dt class="font-semibold">Total Amount</dt>
+                  <dd class="mb-0 text-right text-base font-bold" data-inv-amount>
+                    —
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <div
+            class="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-subtle pt-6"
+            data-invoice-actions
+          >
+            <div class="flex flex-wrap items-center gap-3">
+              <a href="#" download class="btn btn-primary" data-invoice-download>
+                Download PDF Invoice
+              </a>
+              <button type="button" class="btn btn-neutral" data-invoice-print>
+                Print Invoice
+              </button>
+            </div>
+            <button type="button" class="btn btn-outline-default" data-invoice-new>
+              Submit Another Order
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 

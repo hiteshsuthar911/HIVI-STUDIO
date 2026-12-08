@@ -536,3 +536,38 @@ body {
     transition: none;
   }
 }
+
+/* ---------- Invoice Print Styling ---------- */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+  body.printing-invoice {
+    background: #ffffff !important;
+  }
+  body.printing-invoice header,
+  body.printing-invoice footer,
+  body.printing-invoice main > :not(:has([data-ms-invoice])),
+  body.printing-invoice [data-ms-buy-header],
+  body.printing-invoice [data-ms-buy-form],
+  body.printing-invoice [data-invoice-actions] {
+    display: none !important;
+  }
+  body.printing-invoice main,
+  body.printing-invoice #buy,
+  body.printing-invoice #buy > div {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+    background: none !important;
+    border-radius: 0 !important;
+  }
+  body.printing-invoice [data-ms-invoice] {
+    display: block !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: 1px solid #d9d9d9 !important;
+    break-inside: avoid;
+  }
+}

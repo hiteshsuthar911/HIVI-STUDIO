@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { APIRoute } from 'astro';
 import { msPro } from '../../../data/ms-pro';
+import { createReceiptToken } from '../../../lib/auth';
 import { createOrder, updateOrderPayment } from '../../../lib/db';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -50,7 +51,7 @@ export const POST: APIRoute = async ({ request }) => {
   const keySecret = readEnv('RAZORPAY_KEY_SECRET');
   const razorpayReady = Boolean(keyId && keySecret);
 
-  await createOrder({
+  const createdOrder = await createOrder({
     orderRef,
     productSlug: 'ms-pro',
     productName: msPro.name,
@@ -68,9 +69,12 @@ export const POST: APIRoute = async ({ request }) => {
     teamSize,
     notes,
     paymentStatus: razorpayReady ? 'pending' : 'invoice-requested',
+    paymentMethod: '',
+    paidAt: '',
     razorpayOrderId: '',
     razorpayPaymentId: '',
   });
+  const receiptToken = createReceiptToken(orderRef);
 
   if (!razorpayReady) {
     return Response.json(
@@ -78,6 +82,8 @@ export const POST: APIRoute = async ({ request }) => {
         ok: true,
         mode: 'recorded',
         orderRef,
+        receiptToken,
+        order: createdOrder,
         planName: plan.name,
         amountInr: plan.amountInr,
         message:
@@ -128,6 +134,7 @@ export const POST: APIRoute = async ({ request }) => {
       ok: true,
       mode: 'razorpay',
       orderRef,
+      receiptToken,
       keyId,
       razorpayOrderId: rzpJson.id,
       amount: rzpJson.amount ?? plan.amountInr * 100,

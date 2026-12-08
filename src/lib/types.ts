@@ -90,6 +90,8 @@ export type OrderRecord = {
   teamSize: string;
   notes: string;
   paymentStatus: OrderStatus;
+  paymentMethod?: string;
+  paidAt?: string;
   razorpayOrderId: string;
   razorpayPaymentId: string;
   createdAt: string;

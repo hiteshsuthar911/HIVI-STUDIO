@@ -202,6 +202,122 @@ if (msBuyForm) {
   const summaryEl = msBuyForm.querySelector<HTMLElement>('[data-selected-plan-summary]');
   const submitBtn = msBuyForm.querySelector<HTMLButtonElement>('button[type="submit"]');
   const radios = [...msBuyForm.querySelectorAll<HTMLInputElement>('[data-plan-radio]')];
+  const invoiceCard = document.querySelector<HTMLElement>('[data-ms-invoice]');
+  const printBtn = invoiceCard?.querySelector<HTMLButtonElement>('[data-invoice-print]');
+  const newOrderBtn = invoiceCard?.querySelector<HTMLButtonElement>('[data-invoice-new]');
+  const downloadLink = invoiceCard?.querySelector<HTMLAnchorElement>('[data-invoice-download]');
+
+  type OrderReceipt = {
+    orderRef: string;
+    planName: string;
+    amountInr: number;
+    name: string;
+    email: string;
+    phone: string;
+    businessName: string;
+    businessLocation: string;
+    gstNumber?: string;
+    businessType?: string;
+    deployment?: string;
+    teamSize?: string;
+    paymentStatus: string;
+    paymentMethod?: string;
+    paidAt?: string;
+    razorpayOrderId?: string;
+    razorpayPaymentId?: string;
+    createdAt?: string;
+  };
+
+  type RazorpayFailure = { error?: { description?: string; reason?: string } };
+  type RazorpayInstance = {
+    open: () => void;
+    on: (event: string, cb: (resp: RazorpayFailure) => void) => void;
+  };
+
+  const setBuyStatus = (message: string, variant: 'info' | 'error' | 'success' | '' = 'info') => {
+    if (!message || !variant) {
+      statusEl.textContent = '';
+      statusEl.className = 'mt-4 hidden rounded-2xl border px-4 py-3.5 text-sm font-medium';
+      return;
+    }
+    const tone =
+      variant === 'error'
+        ? 'border-danger/40 bg-danger/10 text-danger'
+        : variant === 'success'
+          ? 'border-primary-darker/50 bg-primary/20 text-default'
+          : 'border-subtle bg-muted/70 text-default';
+    statusEl.className = `mt-4 rounded-2xl border px-4 py-3.5 text-sm font-medium ${tone}`;
+    statusEl.textContent = message;
+  };
+
+  const setInvText = (selector: string, value: string) => {
+    const el = invoiceCard?.querySelector<HTMLElement>(selector);
+    if (el) el.textContent = value;
+  };
+
+  const formatInvoiceDate = (iso?: string) => {
+    if (!iso) return new Date().toLocaleString('en-IN');
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    return d.toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  };
+
+  const showInvoice = (ord: OrderReceipt, receiptToken: string) => {
+    if (!invoiceCard) return;
+    const isPaid = ord.paymentStatus === 'paid';
+    setInvText('[data-inv-status]', isPaid ? 'Paid' : ord.paymentStatus.replaceAll('-', ' ').toUpperCase());
+    setInvText('[data-inv-ref]', ord.orderRef);
+    setInvText('[data-inv-date]', formatInvoiceDate(ord.paidAt || ord.createdAt));
+    setInvText('[data-inv-business]', ord.businessName || '—');
+    setInvText('[data-inv-name]', ord.name || '—');
+    setInvText('[data-inv-email]', ord.email || '—');
+    setInvText('[data-inv-phone]', ord.phone || '—');
+    setInvText('[data-inv-location]', ord.businessLocation || '—');
+    setInvText('[data-inv-gst]', ord.gstNumber || 'Unregistered / Not Provided');
+    setInvText('[data-inv-category]', ord.businessType || 'General Business');
+    setInvText('[data-inv-plan]', `${ord.planName} (₹${ord.amountInr.toLocaleString('en-IN')})`);
+    setInvText('[data-inv-mode]', ord.paymentMethod || (isPaid ? 'Razorpay Checkout' : 'Pending / Invoice Requested'));
+    setInvText('[data-inv-payment-id]', ord.razorpayPaymentId || 'Not yet captured');
+    setInvText('[data-inv-order-id]', ord.razorpayOrderId || 'Not generated');
+    setInvText('[data-inv-deployment]', ord.deployment || 'Standard');
+    setInvText('[data-inv-team]', ord.teamSize || 'Standard');
+    setInvText('[data-inv-amount]', `₹${ord.amountInr.toLocaleString('en-IN')}.00`);
+
+    if (downloadLink) {
+      const endpoint = msBuyForm.dataset.invoiceEndpoint || '/api/orders/invoice';
+      downloadLink.href = `${endpoint}?orderRef=${encodeURIComponent(ord.orderRef)}&token=${encodeURIComponent(receiptToken)}`;
+      downloadLink.download = `HIVI-STUDIO-Invoice-${ord.orderRef}.pdf`;
+    }
+
+    msBuyForm.classList.add('hidden');
+    invoiceCard.classList.remove('hidden');
+    invoiceCard.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    invoiceCard.focus({ preventScroll: true });
+  };
+
+  printBtn?.addEventListener('click', () => {
+    document.body.classList.add('printing-invoice');
+    const cleanup = () => document.body.classList.remove('printing-invoice');
+    window.addEventListener('afterprint', cleanup, { once: true });
+    window.print();
+    window.setTimeout(cleanup, 1500);
+  });
+
+  newOrderBtn?.addEventListener('click', () => {
+    invoiceCard?.classList.add('hidden');
+    msBuyForm.classList.remove('hidden');
+    msBuyForm.reset();
+    syncPlanSummary();
+    setBuyStatus('', '');
+    msBuyForm.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  });
 
   const syncPlanSummary = () => {
     const checked = radios.find((r) => r.checked) ?? radios[0];
@@ -211,6 +327,13 @@ if (msBuyForm) {
   };
   radios.forEach((r) => r.addEventListener('change', syncPlanSummary));
   syncPlanSummary();
+
+  // Clear invalid highlights as soon as user edits a field
+  msBuyForm.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea').forEach((field) => {
+    field.addEventListener('input', () => {
+      field.classList.remove('border-danger', 'ring-2', 'ring-danger/20');
+    });
+  });
 
   const loadRazorpaySdk = (): Promise<boolean> =>
     new Promise((resolve) => {
@@ -224,10 +347,20 @@ if (msBuyForm) {
 
   msBuyForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!msBuyForm.checkValidity()) {
-      const firstInvalid = msBuyForm.querySelector<HTMLElement>(':invalid');
-      statusEl.textContent = 'Please fill in all required personal, business, and location fields.';
-      firstInvalid?.focus();
+    const invalidFields = [...msBuyForm.querySelectorAll<HTMLElement>(':invalid')];
+    msBuyForm
+      .querySelectorAll<HTMLElement>('.border-danger')
+      .forEach((el) => el.classList.remove('border-danger', 'ring-2', 'ring-danger/20'));
+
+    if (!msBuyForm.checkValidity() && invalidFields.length > 0) {
+      invalidFields.forEach((el) => el.classList.add('border-danger', 'ring-2', 'ring-danger/20'));
+      const firstInvalid = invalidFields[0];
+      const fieldId = firstInvalid.getAttribute('id');
+      const label = fieldId ? msBuyForm.querySelector<HTMLLabelElement>(`label[for="${fieldId}"]`) : null;
+      const fieldName = label?.textContent?.replace('*', '').trim() || 'required details';
+      setBuyStatus(`Please enter a valid value for "${fieldName}".`, 'error');
+      firstInvalid.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      firstInvalid.focus({ preventScroll: true });
       return;
     }
 
@@ -247,7 +380,7 @@ if (msBuyForm) {
     };
 
     if (submitBtn) submitBtn.disabled = true;
-    statusEl.textContent = 'Creating order...';
+    setBuyStatus('Creating order and preparing Razorpay checkout...', 'info');
 
     try {
       const createRes = await fetch(msBuyForm.dataset.createEndpoint!, {
@@ -259,33 +392,42 @@ if (msBuyForm) {
         ok?: boolean;
         mode?: 'razorpay' | 'recorded';
         orderRef?: string;
+        receiptToken?: string;
+        order?: OrderReceipt;
         keyId?: string;
         razorpayOrderId?: string;
         amount?: number;
         currency?: string;
         planName?: string;
+        amountInr?: number;
         message?: string;
         error?: string;
       };
 
-      if (!createRes.ok || !order.ok) {
-        statusEl.textContent = order.error ?? 'Could not create order.';
+      if (!createRes.ok || !order.ok || !order.orderRef) {
+        setBuyStatus(order.error ?? 'Could not create order. Please review your details and retry.', 'error');
+        if (submitBtn) submitBtn.disabled = false;
         return;
       }
 
       if (order.mode !== 'razorpay') {
-        statusEl.textContent = `${order.message} (Reference: ${order.orderRef})`;
-        msBuyForm.reset();
-        syncPlanSummary();
+        setBuyStatus(`${order.message} (Reference: ${order.orderRef})`, 'success');
+        if (order.order) {
+          showInvoice(order.order, order.receiptToken ?? '');
+        }
+        if (submitBtn) submitBtn.disabled = false;
         return;
       }
 
       const sdkLoaded = await loadRazorpaySdk();
-      const RazorpayCtor = (
-        window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { open: () => void } }
-      ).Razorpay;
+      const RazorpayCtor = (window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => RazorpayInstance })
+        .Razorpay;
       if (!sdkLoaded || !RazorpayCtor) {
-        statusEl.textContent = `Order ${order.orderRef} saved, but Razorpay Checkout could not load. Please check your connection.`;
+        setBuyStatus(
+          `Order ${order.orderRef} saved, but Razorpay Checkout failed to load. Check your network or disable ad-blockers.`,
+          'error',
+        );
+        if (submitBtn) submitBtn.disabled = false;
         return;
       }
 
@@ -307,31 +449,81 @@ if (msBuyForm) {
           gstNumber: payload.gstNumber,
         },
         theme: { color: '#99ea48' },
+        modal: {
+          ondismiss: () => {
+            setBuyStatus(
+              `Checkout closed before payment for ${order.orderRef}. Click "Pay with Razorpay" whenever you are ready.`,
+              'info',
+            );
+            if (submitBtn) submitBtn.disabled = false;
+          },
+        },
         handler: async (response: {
           razorpay_order_id: string;
           razorpay_payment_id: string;
           razorpay_signature: string;
         }) => {
-          statusEl.textContent = 'Verifying Razorpay payment...';
-          const verifyRes = await fetch(msBuyForm.dataset.verifyEndpoint!, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ orderRef: order.orderRef, ...response }),
-          });
-          const verifyJson = (await verifyRes.json()) as { ok?: boolean; error?: string };
-          if (!verifyRes.ok || !verifyJson.ok) {
-            statusEl.textContent = verifyJson.error ?? 'Payment verification failed.';
-            return;
+          setBuyStatus('Payment received! Verifying signature and generating your PDF invoice...', 'info');
+          try {
+            const verifyRes = await fetch(msBuyForm.dataset.verifyEndpoint!, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ orderRef: order.orderRef, ...response }),
+            });
+            const verifyJson = (await verifyRes.json()) as {
+              ok?: boolean;
+              order?: OrderReceipt;
+              receiptToken?: string;
+              error?: string;
+            };
+            if (!verifyRes.ok || !verifyJson.ok) {
+              setBuyStatus(verifyJson.error ?? 'Payment verification failed.', 'error');
+              if (submitBtn) submitBtn.disabled = false;
+              return;
+            }
+            setBuyStatus(
+              `Payment confirmed! Order ${order.orderRef} (${response.razorpay_payment_id}). Your invoice is ready below.`,
+              'success',
+            );
+            const verifiedOrder: OrderReceipt = verifyJson.order ?? {
+              orderRef: order.orderRef!,
+              planName: order.planName ?? 'MS Pro',
+              amountInr: order.amountInr ?? Math.round((order.amount ?? 0) / 100),
+              name: payload.name,
+              email: payload.email,
+              phone: payload.phone,
+              businessName: payload.businessName,
+              businessLocation: payload.businessLocation,
+              gstNumber: payload.gstNumber,
+              businessType: payload.businessType,
+              deployment: payload.deployment,
+              teamSize: payload.teamSize,
+              paymentStatus: 'paid',
+              paymentMethod: 'Razorpay',
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              paidAt: new Date().toISOString(),
+            };
+            showInvoice(verifiedOrder, verifyJson.receiptToken ?? order.receiptToken ?? '');
+          } catch {
+            setBuyStatus('Network error while verifying payment signature.', 'error');
+          } finally {
+            if (submitBtn) submitBtn.disabled = false;
           }
-          statusEl.textContent = `Payment confirmed! Order ${order.orderRef} (Payment ID: ${response.razorpay_payment_id}). Check your email for activation.`;
-          msBuyForm.reset();
-          syncPlanSummary();
         },
       });
+
+      rzp.on('payment.failed', (failResp) => {
+        const reason = failResp.error?.description || failResp.error?.reason || 'Payment declined or cancelled.';
+        setBuyStatus(`Payment failed: ${reason}`, 'error');
+        if (submitBtn) submitBtn.disabled = false;
+      });
+
+      setBuyStatus('Opening Razorpay Checkout...', 'info');
       rzp.open();
-    } catch {
-      statusEl.textContent = 'Network error while creating order.';
-    } finally {
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Network error while initiating checkout.';
+      setBuyStatus(msg, 'error');
       if (submitBtn) submitBtn.disabled = false;
     }
   });
