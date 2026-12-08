@@ -95,20 +95,50 @@ if ('IntersectionObserver' in window && !reduceMotion) {
   revealables.forEach((el) => el.classList.add('is-visible'));
 }
 
-/* ---------- "How we work" video: load on open, stop on close ---------- */
-const videoModal = document.getElementById('video-modal');
-const videoFrame = videoModal?.querySelector<HTMLElement>('[data-video-frame]');
-if (videoModal && videoFrame) {
+/* ---------- video modals: load on open, stop on close ---------- */
+document.querySelectorAll<HTMLElement>('[data-video]').forEach((videoModal) => {
+  const videoFrame = videoModal.querySelector<HTMLElement>('[data-video-frame]');
+  if (!videoFrame) return;
   videoModal.addEventListener('show.bs.modal', () => {
     const iframe = document.createElement('iframe');
     iframe.src = videoModal.dataset.video ?? '';
-    iframe.title = 'How we work';
+    iframe.title = videoModal.getAttribute('aria-label') ?? 'Product walkthrough';
     iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     iframe.className = 'size-full';
     videoFrame.replaceChildren(iframe);
   });
   videoModal.addEventListener('hidden.bs.modal', () => videoFrame.replaceChildren());
-}
+});
+
+/* ---------- MS Pro feature module tabs ---------- */
+document.querySelectorAll<HTMLElement>('[data-ms-tabs]').forEach((tabsRoot) => {
+  const buttons = [...tabsRoot.querySelectorAll<HTMLButtonElement>('[data-ms-tab-btn]')];
+  const panels = [...tabsRoot.querySelectorAll<HTMLElement>('[data-ms-tab-panel]')];
+  const activate = (id: string, moveFocus = false) => {
+    buttons.forEach((btn) => {
+      const active = btn.dataset.msTabBtn === id;
+      btn.classList.toggle('btn-neutral', active);
+      btn.classList.toggle('btn-outline-neutral', !active);
+      btn.setAttribute('aria-selected', String(active));
+      if (active && moveFocus) btn.focus();
+    });
+    panels.forEach((panel) => {
+      panel.hidden = panel.dataset.msTabPanel !== id;
+    });
+  };
+  buttons.forEach((btn, idx) => {
+    btn.addEventListener('click', () => activate(btn.dataset.msTabBtn!));
+    btn.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        activate(buttons[(idx + 1) % buttons.length]!.dataset.msTabBtn!, true);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        activate(buttons[(idx - 1 + buttons.length) % buttons.length]!.dataset.msTabBtn!, true);
+      }
+    });
+  });
+});
 
 /* ---------- case studies: filter, featured circle, drag to scroll ---------- */
 const cases = document.querySelector<HTMLElement>('[data-cases]');

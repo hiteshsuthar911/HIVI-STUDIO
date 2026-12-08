@@ -117,6 +117,31 @@ export const nav: NavItem[] = [
   {
     label: 'Products',
     href: url('/products/'),
+    children: [
+      {
+        label: 'MS Pro',
+        href: url('/products/ms-pro/'),
+        icon: 'layers',
+        desc: 'All-in-one management, billing & workflows',
+      },
+      {
+        label: 'MS Pro Pricing',
+        href: url('/products/ms-pro/#pricing'),
+        icon: 'zap',
+        desc: 'Starter, Business & self-hosted licensing',
+      },
+      {
+        label: 'All Software Products',
+        href: url('/products/'),
+        icon: 'shopping-bag',
+        desc: 'Explore the HIVI STUDIO store',
+      },
+    ],
+    promo: {
+      title: 'Flagship: MS Pro',
+      text: 'See modules, specs & licensing options',
+      href: url('/products/ms-pro/'),
+    },
   },
   {
     label: 'Resources',
