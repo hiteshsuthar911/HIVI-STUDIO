@@ -3,6 +3,14 @@
 
 import { Collapse, Dropdown, Offcanvas } from '@hummingbirdui/hummingbird';
 
+const formatPhone = (data: FormData): string => {
+  const raw = String(data.get('phone') ?? '').trim();
+  if (!raw) return '';
+  if (raw.startsWith('+')) return raw;
+  const code = String(data.get('phoneCode') ?? '').trim();
+  return code ? `${code} ${raw}` : raw;
+};
+
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* demo links (href="#") shouldn't jump to the top */
@@ -227,7 +235,7 @@ if (msBuyForm) {
     const payload = {
       name: String(data.get('name') ?? '').trim(),
       email: String(data.get('email') ?? '').trim(),
-      phone: String(data.get('phone') ?? '').trim(),
+      phone: formatPhone(data),
       businessName: String(data.get('businessName') ?? '').trim(),
       businessLocation: String(data.get('businessLocation') ?? '').trim(),
       gstNumber: String(data.get('gstNumber') ?? '').trim(),
@@ -594,7 +602,7 @@ if (contactForm) {
           name: String(data.get('name') ?? '').trim(),
           email: String(data.get('email') ?? '').trim(),
           company: String(data.get('company') ?? '').trim(),
-          phone: String(data.get('phone') ?? '').trim(),
+          phone: formatPhone(data),
           service: String(data.get('service') ?? '').trim(),
           budget: String(data.get('budget') ?? '').trim(),
           timeline: String(data.get('timeline') ?? '').trim(),

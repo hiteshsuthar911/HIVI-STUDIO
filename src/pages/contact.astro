@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
 import CustomSelect, { type SelectOption } from '../components/CustomSelect.astro';
+import PhoneInput from '../components/PhoneInput.astro';
 import { site } from '../data/site';
 import { getContactSettings } from '../lib/db';
 import { url } from '../utils/url';
@@ -129,18 +130,7 @@ const mapExternalUrl = `https://www.google.com/maps/search/?api=1&query=${mapQue
               class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
             />
           </div>
-          <div>
-            <label for="contact-phone" class="mb-2 block text-sm font-semibold">
-              Phone / WhatsApp
-            </label>
-            <input
-              type="tel"
-              id="contact-phone"
-              name="phone"
-              placeholder="+91 98xxx xxxxx (optional)"
-              class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
-            />
-          </div>
+          <PhoneInput id="contact-phone" label="Phone / WhatsApp" placeholder="98xxx xxxxx (optional)" />
         </div>
 
         {/* Section 2: Scope & Timeline */}

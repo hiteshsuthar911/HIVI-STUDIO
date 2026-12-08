@@ -1,0 +1,113 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  id: string;
+  name?: string;
+  codeName?: string;
+  label?: string;
+  required?: boolean;
+  placeholder?: string;
+  defaultCode?: string;
+}
+
+const {
+  id,
+  name = 'phone',
+  codeName = 'phoneCode',
+  label = 'Phone / WhatsApp',
+  required = false,
+  placeholder = '98xxx xxxxx',
+  defaultCode = '+91',
+} = Astro.props;
+
+const countries = [
+  { code: '+91', short: '🇮🇳 +91', name: 'India' },
+  { code: '+1', short: '🇺🇸 +1', name: 'United States' },
+  { code: '+44', short: '🇬🇧 +44', name: 'United Kingdom' },
+  { code: '+971', short: '🇦🇪 +971', name: 'United Arab Emirates' },
+  { code: '+65', short: '🇸🇬 +65', name: 'Singapore' },
+  { code: '+61', short: '🇦🇺 +61', name: 'Australia' },
+  { code: '+1-CA', short: '🇨🇦 +1', name: 'Canada', dial: '+1' },
+  { code: '+49', short: '🇩🇪 +49', name: 'Germany' },
+  { code: '+33', short: '🇫🇷 +33', name: 'France' },
+  { code: '+31', short: '🇳🇱 +31', name: 'Netherlands' },
+  { code: '+966', short: '🇸🇦 +966', name: 'Saudi Arabia' },
+  { code: '+81', short: '🇯🇵 +81', name: 'Japan' },
+];
+
+const selected = countries.find((c) => c.code === defaultCode) ?? countries[0];
+---
+
+<div>
+  <label id={`${id}-label`} for={id} class="mb-2 block text-sm font-semibold">
+    {label}
+  </label>
+  <div class="flex gap-2">
+    <div
+      class="relative shrink-0"
+      data-custom-select
+      data-default-value={selected.dial ?? selected.code}
+      data-default-label={selected.short}
+    >
+      <input type="hidden" name={codeName} value={selected.dial ?? selected.code} data-select-input />
+      <button
+        type="button"
+        id={`${id}-code`}
+        aria-haspopup="listbox"
+        aria-expanded="false"
+        aria-label="Country dial code"
+        class="group flex h-12 w-[6.5rem] cursor-pointer items-center justify-between gap-1.5 rounded-2xl border border-transparent bg-muted px-3 text-left text-[0.9375rem] font-medium text-default transition-colors hover:bg-highlight focus:border-ink focus:bg-white focus:outline-none aria-expanded:border-ink aria-expanded:bg-white"
+        data-select-trigger
+      >
+        <span class="truncate" data-select-label>
+          {selected.short}
+        </span>
+        <Icon
+          name="chevron-down"
+          size={16}
+          strokeWidth={2}
+          class="shrink-0 text-subtle transition-transform duration-200 group-aria-expanded:rotate-180 group-aria-expanded:text-ink"
+        />
+      </button>
+
+      <ul
+        role="listbox"
+        aria-label="Country dial code"
+        tabindex="-1"
+        hidden
+        class="custom-select-menu absolute start-0 top-[calc(100%+0.5rem)] z-30 mb-0 max-h-64 w-60 list-none overflow-y-auto rounded-2xl bg-white p-1.5 shadow-[0_1.5rem_3rem_-1rem_rgb(1_2_5/0.2),0_0_0_1px_rgb(1_2_5/0.07)]"
+        data-select-menu
+      >
+        {countries.map((c) => {
+          const dialValue = c.dial ?? c.code;
+          const isSelected = c.code === selected.code;
+          return (
+            <li
+              role="option"
+              data-value={dialValue}
+              data-label={c.short}
+              aria-selected={isSelected ? 'true' : 'false'}
+              tabindex="-1"
+              class="custom-select-option flex cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm transition-colors hover:bg-muted focus:bg-muted focus:outline-none"
+            >
+              <span class="truncate text-default">
+                {c.short} · {c.name}
+              </span>
+              <span class="custom-select-dot size-2 shrink-0 rounded-full bg-primary-darker" aria-hidden="true" />
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+
+    <input
+      type="tel"
+      id={id}
+      name={name}
+      required={required}
+      placeholder={placeholder}
+      class="form-control h-12 min-w-0 grow rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
+    />
+  </div>
+</div>

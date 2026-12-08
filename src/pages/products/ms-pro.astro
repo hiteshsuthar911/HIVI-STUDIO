@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import Layout from '../../layouts/Layout.astro';
 import Icon from '../../components/Icon.astro';
 import CustomSelect, { type SelectOption } from '../../components/CustomSelect.astro';
+import PhoneInput from '../../components/PhoneInput.astro';
 import PdfDocViewer from '../../components/PdfDocViewer.astro';
 import Cta from '../../components/Cta.astro';
 import { msPro } from '../../data/ms-pro';
@@ -291,19 +292,7 @@ const teamSizes: SelectOption[] = [
               class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
             />
           </div>
-          <div>
-            <label for="buy-phone" class="mb-2 block text-sm font-semibold">
-              Phone / WhatsApp *
-            </label>
-            <input
-              type="tel"
-              id="buy-phone"
-              name="phone"
-              required
-              placeholder="+91 98xxx xxxxx"
-              class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
-            />
-          </div>
+          <PhoneInput id="buy-phone" label="Phone / WhatsApp *" required placeholder="98xxx xxxxx" />
         </div>
 
         {/* Step 2: Business & GST Details */}
