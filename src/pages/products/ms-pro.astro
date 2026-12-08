@@ -2,10 +2,32 @@
 import { Image } from 'astro:assets';
 import Layout from '../../layouts/Layout.astro';
 import Icon from '../../components/Icon.astro';
+import CustomSelect, { type SelectOption } from '../../components/CustomSelect.astro';
+import PdfDocViewer from '../../components/PdfDocViewer.astro';
 import Cta from '../../components/Cta.astro';
 import { msPro } from '../../data/ms-pro';
 import { site } from '../../data/site';
 import { url } from '../../utils/url';
+
+const businessTypes: SelectOption[] = [
+  { value: 'agency-studio', label: 'Agency / Studio', hint: 'Design, web dev & consulting teams' },
+  { value: 'retail-commerce', label: 'Retail / E-Commerce', hint: 'Orders, stock & GST invoices' },
+  { value: 'services-b2b', label: 'B2B Services / Firm', hint: 'Client operations & recurring billing' },
+  { value: 'manufacturing-ops', label: 'Manufacturing / Operations', hint: 'Workflows, tracking & reporting' },
+  { value: 'other', label: 'Other Business Type', hint: 'Specify in notes below' },
+];
+
+const deploymentOptions: SelectOption[] = [
+  { value: 'managed-cloud', label: 'Managed Cloud (Recommended)', hint: 'Hosted & maintained by HIVI STUDIO' },
+  { value: 'self-hosted', label: 'Self-Hosted (Docker / Node)', hint: 'Deploy on your own server or VPS' },
+];
+
+const teamSizes: SelectOption[] = [
+  { value: '1-5', label: '1 – 5 team members' },
+  { value: '6-20', label: '6 – 20 team members' },
+  { value: '21-50', label: '21 – 50 team members' },
+  { value: '50+', label: '50+ team members' },
+];
 ---
 
 <Layout title={`${msPro.name} — ${site.name}`} description={msPro.tagline}>
@@ -36,11 +58,11 @@ import { url } from '../../utils/url';
             {msPro.heroDescription}
           </p>
           <div class="mt-9 flex flex-wrap items-center gap-4">
-            <a href="#pricing" class="btn btn-light px-7">
-              See Licensing &amp; Pricing <Icon name="arrow-right" size={20} />
+            <a href="#buy" class="btn btn-light px-7">
+              Buy MS Pro Now <Icon name="arrow-right" size={20} />
             </a>
-            <a href={url('/contact/?product=MS+Pro')} class="btn btn-outline-light px-7">
-              Book Live Demo
+            <a href="#docs" class="btn btn-outline-light px-7">
+              Read Documentation (PDF)
             </a>
           </div>
         </div>
@@ -86,7 +108,7 @@ import { url } from '../../utils/url';
     </div>
   </section>
 
-  {/* 2. Why MS Pro (Value Pillars) */}
+  {/* 2. Why MS Pro */}
   <section class="mx-auto max-w-(--container-page) px-5 pt-16 pb-10 md:px-10 lg:pt-24 xl:px-20">
     <div class="grid gap-6 md:grid-cols-3" data-reveal>
       {msPro.highlights.map((item) => (
@@ -102,7 +124,7 @@ import { url } from '../../utils/url';
   </section>
 
   {/* 3. Interactive Tabbed Feature Modules */}
-  <section id="features" class="mx-auto max-w-(--container-page) px-5 py-12 md:px-10 lg:py-20 xl:px-20" data-ms-tabs>
+  <section id="features" class="mx-auto max-w-(--container-page) px-5 py-12 md:px-10 lg:py-16 xl:px-20" data-ms-tabs>
     <div class="flex flex-wrap items-end justify-between gap-6" data-reveal>
       <div class="max-w-[40rem]">
         <p class="mb-3 text-sm font-semibold tracking-[0.08em] text-primary-darker uppercase">Inside MS Pro</p>
@@ -167,15 +189,256 @@ import { url } from '../../utils/url';
     </div>
   </section>
 
-  {/* 4. How Onboarding Works */}
-  <section class="mx-auto max-w-(--container-page) px-5 py-10 md:px-10 lg:py-16 xl:px-20">
-    <div class="max-w-[42rem]" data-reveal>
-      <p class="mb-3 text-sm font-semibold tracking-[0.08em] text-primary-darker uppercase">Fast Onboarding</p>
+  {/* 4. Interactive PDF Documentation Viewer */}
+  <section id="docs" class="mx-auto max-w-(--container-page) scroll-mt-8 px-5 py-12 md:px-10 lg:py-16 xl:px-20">
+    <div class="mb-8 max-w-[46rem]" data-reveal>
+      <p class="mb-3 text-sm font-semibold tracking-[0.08em] text-primary-darker uppercase">
+        Documentation &amp; Tech Breakdown
+      </p>
       <h2 class="heading mb-0 text-[clamp(2rem,1.4rem+2vw,3.125rem)] leading-[1.2]">
-        Go from spreadsheet chaos to MS Pro in four steps
+        Read all documents &amp; what is used inside MS Pro
       </h2>
+      <p class="mt-3 mb-0 text-base leading-[1.75] text-subtle">
+        Browse every page below in a simple, readable format or download the official PDF guide before purchasing.
+      </p>
     </div>
-    <div class="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-4" data-reveal>
+
+    <div data-reveal>
+      <PdfDocViewer
+        title="Overview, Stack Used, Requirements & Licensing"
+        fileName="ms-pro-guide.pdf"
+        pdfPath={msPro.pdfPath}
+        pages={msPro.pdfDocuments}
+      />
+    </div>
+  </section>
+
+  {/* 5. What Things Are Required to Buy & Setup */}
+  <section class="mx-auto max-w-(--container-page) px-5 py-10 md:px-10 lg:py-14 xl:px-20">
+    <div class="rounded-[2rem] bg-white p-7 sm:p-10 lg:p-12" data-reveal>
+      <div class="max-w-[44rem]">
+        <p class="mb-2 text-sm font-semibold tracking-[0.08em] text-primary-darker uppercase">Before You Checkout</p>
+        <h2 class="heading mb-0 text-2xl sm:text-3xl">What is required to buy &amp; activate MS Pro</h2>
+        <p class="mt-2 mb-0 text-[0.9375rem] text-subtle">
+          Keep these details ready so we can generate your GST invoice and activate your workspace right away.
+        </p>
+      </div>
+      <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {msPro.buyingChecklist.map((req, i) => (
+          <div class="rounded-2xl bg-muted/60 p-5">
+            <span class="display text-2xl text-primary-darker">0{i + 1}</span>
+            <h3 class="heading mt-3 mb-1 text-lg">{req.label}</h3>
+            <p class="mb-0 text-sm leading-[1.6] text-subtle">{req.detail}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {/* 6. Buy MS Pro Checkout Form (All Buyer, Business, GST Details + Choose Plan at Last + Razorpay) */}
+  <section id="buy" class="scroll-mt-8 px-2 py-4 sm:px-4">
+    <div
+      class="panel-dark mx-auto max-w-(--container-panel) rounded-[2rem] bg-[url(/images/bg-2.png)] bg-cover px-5 py-14 md:px-10 lg:px-16 lg:py-20"
+      data-reveal
+    >
+      <div class="max-w-[46rem]">
+        <p class="mb-3 text-sm font-medium tracking-[0.08em] text-primary uppercase">Purchase &amp; Activation</p>
+        <h2 class="heading mb-0 text-[clamp(2rem,1.4rem+2vw,3.125rem)] text-white">
+          Buy MS Pro — Business Details &amp; Razorpay Checkout
+        </h2>
+        <p class="mt-3 mb-0 text-base leading-[1.7] text-white/75">
+          Fill in your personal, business, location, and GST details below, then choose your plan at the end to pay via
+          Razorpay.
+        </p>
+      </div>
+
+      <form
+        class="mt-10 rounded-3xl bg-white p-6 text-default sm:p-10"
+        action="#"
+        data-ms-buy-form
+        data-create-endpoint={url('/api/razorpay/create-order')}
+        data-verify-endpoint={url('/api/razorpay/verify')}
+        novalidate
+      >
+        {/* Step 1: Buyer & Business Information */}
+        <p class="mb-4 text-xs font-semibold tracking-[0.08em] text-primary-darker uppercase">
+          01 · Your Name &amp; Contact Information
+        </p>
+        <div class="grid gap-5 sm:grid-cols-3">
+          <div>
+            <label for="buy-name" class="mb-2 block text-sm font-semibold">
+              Full Name *
+            </label>
+            <input
+              type="text"
+              id="buy-name"
+              name="name"
+              required
+              placeholder="Hitesh Suthar"
+              class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
+            />
+          </div>
+          <div>
+            <label for="buy-email" class="mb-2 block text-sm font-semibold">
+              Work / Business Email *
+            </label>
+            <input
+              type="email"
+              id="buy-email"
+              name="email"
+              required
+              placeholder="you@business.com"
+              class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
+            />
+          </div>
+          <div>
+            <label for="buy-phone" class="mb-2 block text-sm font-semibold">
+              Phone / WhatsApp *
+            </label>
+            <input
+              type="tel"
+              id="buy-phone"
+              name="phone"
+              required
+              placeholder="+91 98xxx xxxxx"
+              class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
+            />
+          </div>
+        </div>
+
+        {/* Step 2: Business & GST Details */}
+        <div class="mt-8 border-t border-subtle pt-8">
+          <p class="mb-4 text-xs font-semibold tracking-[0.08em] text-primary-darker uppercase">
+            02 · Business, Location &amp; GST Details
+          </p>
+          <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <label for="buy-business" class="mb-2 block text-sm font-semibold">
+                Business / Company Name *
+              </label>
+              <input
+                type="text"
+                id="buy-business"
+                name="businessName"
+                required
+                placeholder="HIVI STUDIO Pvt Ltd"
+                class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
+              />
+            </div>
+            <div>
+              <label for="buy-location" class="mb-2 block text-sm font-semibold">
+                Business Location (City, State) *
+              </label>
+              <input
+                type="text"
+                id="buy-location"
+                name="businessLocation"
+                required
+                placeholder="Mumbai, Maharashtra"
+                class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
+              />
+            </div>
+            <div>
+              <label for="buy-gst" class="mb-2 block text-sm font-semibold">
+                GST Number / GSTIN (Optional)
+              </label>
+              <input
+                type="text"
+                id="buy-gst"
+                name="gstNumber"
+                maxlength="15"
+                placeholder="27AAAAA0000A1Z5"
+                class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] uppercase focus:border-ink focus:bg-white"
+              />
+            </div>
+            <CustomSelect id="buy-btype" name="businessType" label="Business Type" options={businessTypes} />
+            <CustomSelect id="buy-deploy" name="deployment" label="Deployment Preference" options={deploymentOptions} />
+            <CustomSelect id="buy-team" name="teamSize" label="Team Size" options={teamSizes} />
+          </div>
+
+          <div class="mt-5">
+            <label for="buy-notes" class="mb-2 block text-sm font-semibold">
+              Additional Setup Notes or Custom Requirements (Optional)
+            </label>
+            <textarea
+              id="buy-notes"
+              name="notes"
+              rows="2"
+              placeholder="Custom domain, data migration from Excel, or specific workflow modules..."
+              class="form-control rounded-2xl border-transparent bg-muted p-4 text-[0.9375rem] focus:border-ink focus:bg-white"
+            ></textarea>
+          </div>
+        </div>
+
+        {/* Step 3 (At the Last): Choose Your Plan */}
+        <div id="pricing" class="mt-8 scroll-mt-8 border-t border-subtle pt-8">
+          <p class="mb-2 text-xs font-semibold tracking-[0.08em] text-primary-darker uppercase">
+            03 · Choose Your Plan
+          </p>
+          <p class="mt-0 mb-5 text-sm text-subtle">
+            Select whichever licensing tier fits your business before completing payment with Razorpay.
+          </p>
+
+          <div class="grid gap-5 lg:grid-cols-3">
+            {msPro.pricingTiers.map((tier) => (
+              <label class="cursor-pointer">
+                <input
+                  type="radio"
+                  name="planId"
+                  value={tier.id}
+                  checked={tier.featured}
+                  class="peer sr-only"
+                  data-plan-radio
+                  data-plan-price={tier.price}
+                  data-plan-name={tier.name}
+                />
+                <div class="flex h-full flex-col rounded-3xl border-2 border-subtle bg-muted/40 p-6 transition-all peer-checked:border-ink peer-checked:bg-primary/20">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold tracking-wider text-primary-darker uppercase">
+                      {tier.cadence}
+                    </span>
+                    <span
+                      class="size-4 rounded-full border-2 border-ink bg-white transition-colors"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <h3 class="heading mt-3 mb-0 text-xl">{tier.name}</h3>
+                  <p class="display mt-3 mb-0 text-3xl tracking-[-0.04em]">{tier.price}</p>
+                  <p class="mt-2.5 mb-0 text-sm leading-[1.6] text-subtle">{tier.summary}</p>
+                  <ul class="mt-5 mb-0 list-none space-y-2 ps-0 text-sm text-default">
+                    {tier.features.map((feat) => (
+                      <li class="flex items-start gap-2">
+                        <span class="mt-2 size-1.5 shrink-0 rounded-full bg-ink" aria-hidden="true" />
+                        <span>{feat}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* Payment CTA Bar */}
+        <div class="mt-8 flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-muted/60 p-5 sm:px-7">
+          <div>
+            <p class="mb-0 text-xs font-semibold tracking-wider text-subtle uppercase">Selected Plan</p>
+            <p class="heading mt-1 mb-0 text-xl" data-selected-plan-summary>
+              Pro Business · ₹14,999
+            </p>
+          </div>
+          <button type="submit" class="btn btn-neutral px-8">
+            Pay with Razorpay <Icon name="arrow-right" size={20} />
+          </button>
+        </div>
+        <p class="mt-3 mb-0 min-h-5 text-sm text-subtle" role="status" aria-live="polite" data-ms-buy-status></p>
+      </form>
+    </div>
+  </section>
+
+  {/* 7. How Onboarding Works & Specs */}
+  <section class="mx-auto max-w-(--container-page) px-5 py-12 md:px-10 lg:py-16 xl:px-20">
+    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-4" data-reveal>
       {msPro.steps.map((item) => (
         <div class="flex flex-col rounded-3xl bg-white p-7 sm:p-8">
           <span class="display text-4xl tracking-[-0.06em] text-primary-darker">{item.step}</span>
@@ -186,85 +449,8 @@ import { url } from '../../utils/url';
     </div>
   </section>
 
-  {/* 5. Technical Specs & Security */}
-  <section class="mx-auto max-w-(--container-page) px-5 py-10 md:px-10 lg:py-16 xl:px-20">
-    <div class="rounded-[2rem] bg-white p-7 sm:p-10 lg:p-12" data-reveal>
-      <div class="max-w-[40rem]">
-        <p class="mb-2 text-sm font-semibold tracking-[0.08em] text-primary-darker uppercase">
-          Architecture &amp; Specs
-        </p>
-        <h2 class="heading mb-0 text-2xl sm:text-3xl">Technical specifications &amp; data security</h2>
-      </div>
-      <dl class="mt-8 mb-0 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {msPro.specs.map((spec) => (
-          <div class="rounded-2xl bg-muted/60 p-5">
-            <dt class="text-xs font-semibold tracking-wider text-subtle uppercase">{spec.label}</dt>
-            <dd class="mt-2 mb-0 text-[0.9375rem] font-medium text-default">{spec.value}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  </section>
-
-  {/* 6. Licensing & Pricing Tiers */}
-  <section id="pricing" class="px-2 py-2 sm:px-4">
-    <div
-      class="panel-dark mx-auto max-w-(--container-panel) rounded-[2rem] bg-[url(/images/bg-2.png)] bg-cover px-6 py-16 md:px-10 lg:px-16 lg:py-20"
-      data-reveal
-    >
-      <div class="max-w-[42rem]">
-        <p class="mb-3 text-sm font-medium tracking-[0.08em] text-primary uppercase">Licensing &amp; Pricing</p>
-        <h2 class="heading mb-0 text-[clamp(2rem,1.4rem+2vw,3.125rem)] text-white">
-          Transparent plans built around your team size
-        </h2>
-      </div>
-
-      <div class="mt-12 grid gap-6 lg:grid-cols-3">
-        {msPro.pricingTiers.map((tier) => (
-          <div
-            class:list={[
-              'flex flex-col rounded-3xl p-8',
-              tier.featured ? 'bg-primary text-ink' : 'border border-white/15 bg-white/5 text-white',
-            ]}
-          >
-            <p class:list={['mb-0 text-sm font-semibold uppercase', tier.featured ? 'text-ink/75' : 'text-primary']}>
-              {tier.cadence}
-            </p>
-            <h3 class="heading mt-3 mb-0 text-2xl">{tier.name}</h3>
-            <p class="display mt-4 mb-0 text-3xl tracking-[-0.04em]">{tier.price}</p>
-            <p
-              class:list={['mt-3 mb-0 text-[0.9375rem] leading-[1.6]', tier.featured ? 'text-ink/80' : 'text-white/70']}
-            >
-              {tier.summary}
-            </p>
-            <ul class="mt-6 mb-0 list-none space-y-2.5 ps-0 text-[0.9375rem]">
-              {tier.features.map((feat) => (
-                <li class="flex items-start gap-2.5">
-                  <span
-                    class:list={['mt-2 size-2 shrink-0 rounded-full', tier.featured ? 'bg-ink' : 'bg-primary']}
-                    aria-hidden="true"
-                  />
-                  <span>{feat}</span>
-                </li>
-              ))}
-            </ul>
-            <a
-              href={url(`/contact/?product=${encodeURIComponent(tier.productQuery)}`)}
-              class:list={[
-                'btn mt-auto w-full justify-between px-6 pt-0',
-                tier.featured ? 'btn-neutral mt-8' : 'btn-light mt-8',
-              ]}
-            >
-              {tier.ctaLabel} <Icon name="arrow-right" size={18} />
-            </a>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  {/* 7. Changelog */}
-  <section class="mx-auto max-w-(--container-page) px-5 py-12 md:px-10 lg:py-16 xl:px-20">
+  {/* 8. Changelog */}
+  <section class="mx-auto max-w-(--container-page) px-5 py-6 md:px-10 lg:py-10 xl:px-20">
     <div class="rounded-[2rem] bg-white p-7 sm:p-10 lg:p-12" data-reveal>
       <div class="max-w-[40rem]">
         <p class="mb-2 text-sm font-semibold tracking-[0.08em] text-primary-darker uppercase">Release Notes</p>
@@ -289,13 +475,13 @@ import { url } from '../../utils/url';
     </div>
   </section>
 
-  {/* 8. MS Pro FAQs */}
-  <section class="px-2 py-2 sm:px-4">
+  {/* 9. MS Pro FAQs */}
+  <section class="px-2 py-6 sm:px-4">
     <div class="mx-auto grid max-w-(--container-panel) gap-12 rounded-[2rem] bg-white px-5 py-14 md:px-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_39.25rem] xl:px-20">
       <div data-reveal>
         <h2 class="heading mb-0 text-[clamp(2rem,1.4rem+2vw,3rem)]">MS Pro FAQs</h2>
         <p class="mt-5 mb-0 max-w-[33rem] text-base leading-[1.8] text-subtle">
-          Questions about licensing, self-hosting, data migration, and custom features for MS Pro.
+          Questions about Razorpay billing, GST invoices, self-hosting, and custom workflows for MS Pro.
         </p>
         <div class="mt-8">
           <a href={url('/contact/?product=MS+Pro')} class="btn btn-outline-neutral px-8">

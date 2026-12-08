@@ -6,6 +6,8 @@ import {
   type ContactSettings,
   type InquiryRecord,
   type InquiryStatus,
+  type OrderRecord,
+  type OrderStatus,
   type PostRecord,
   type ProductRecord,
   type ProductStatus,
@@ -43,6 +45,7 @@ async function getMongoDb(): Promise<Db> {
     const inquiriesCol = db.collection<InquiryRecord>('inquiries');
     const subsCol = db.collection<SubscriberRecord>('newsletter_subscribers');
     const productsCol = db.collection<ProductRecord & { updatedAt: string }>('products');
+    const ordersCol = db.collection<OrderRecord>('orders');
 
     await Promise.all([
       postsCol.createIndex({ slug: 1 }, { unique: true }),
@@ -50,6 +53,8 @@ async function getMongoDb(): Promise<Db> {
       inquiriesCol.createIndex({ id: -1 }),
       subsCol.createIndex({ email: 1 }, { unique: true }),
       productsCol.createIndex({ slug: 1 }, { unique: true }),
+      ordersCol.createIndex({ orderRef: 1 }, { unique: true }),
+      ordersCol.createIndex({ id: -1 }),
     ]);
 
     const now = new Date().toISOString();
@@ -419,4 +424,40 @@ export async function mongoUpsertProduct(input: {
 export async function mongoDeleteProduct(slug: string): Promise<void> {
   const db = await getMongoDb();
   await db.collection('products').deleteOne({ slug });
+}
+
+export async function mongoCreateOrder(input: Omit<OrderRecord, 'id' | 'createdAt'>): Promise<OrderRecord> {
+  const db = await getMongoDb();
+  const id = await nextSeq(db, 'orders');
+  const doc: OrderRecord = {
+    ...input,
+    id,
+    createdAt: new Date().toISOString(),
+  };
+  await db.collection<OrderRecord>('orders').insertOne(doc);
+  return doc;
+}
+
+export async function mongoGetOrders(): Promise<OrderRecord[]> {
+  const db = await getMongoDb();
+  return db
+    .collection<OrderRecord>('orders')
+    .find({}, { projection: { _id: 0 } })
+    .sort({ id: -1 })
+    .toArray();
+}
+
+export async function mongoUpdateOrderPayment(
+  orderRef: string,
+  patch: { paymentStatus?: OrderStatus; razorpayOrderId?: string; razorpayPaymentId?: string },
+): Promise<OrderRecord | null> {
+  const db = await getMongoDb();
+  const col = db.collection<OrderRecord>('orders');
+  await col.updateOne({ orderRef }, { $set: patch });
+  return col.findOne({ orderRef }, { projection: { _id: 0 } });
+}
+
+export async function mongoDeleteOrder(id: number): Promise<void> {
+  const db = await getMongoDb();
+  await db.collection<OrderRecord>('orders').deleteOne({ id });
 }

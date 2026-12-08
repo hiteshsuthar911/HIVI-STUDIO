@@ -1,0 +1,121 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 1110 >>
+stream
+BT
+/F2 16 Tf
+1 0 0 1 54 760 Tm
+(HIVI STUDIO - MS Pro Software Documentation \(v2.4\)) Tj
+/F2 12 Tf
+1 0 0 1 54 728 Tm
+(1. Software Overview & Purpose) Tj
+/F1 10.5 Tf
+1 0 0 1 54 708 Tm
+(MS Pro is an all-in-one business management, billing, and workflow automation suite) Tj
+/F1 10.5 Tf
+1 0 0 1 54 693 Tm
+(engineered by HIVI STUDIO. It replaces scattered spreadsheets with one unified workspace.) Tj
+/F1 10.5 Tf
+1 0 0 1 54 678 Tm
+() Tj
+/F2 12 Tf
+1 0 0 1 54 655 Tm
+(2. What Technologies Are Used Inside MS Pro) Tj
+/F1 10.5 Tf
+1 0 0 1 54 635 Tm
+(- Frontend UI: TypeScript, React / Astro, Tailwind CSS, responsive mobile-first layout) Tj
+/F1 10.5 Tf
+1 0 0 1 54 620 Tm
+(- Backend & APIs: Node.js REST API, signed HTTP-only sessions, role-based access \(RBAC\)) Tj
+/F1 10.5 Tf
+1 0 0 1 54 605 Tm
+(- Database: MongoDB Atlas \(Cloud\) or PostgreSQL / Docker self-hosted storage) Tj
+/F1 10.5 Tf
+1 0 0 1 54 590 Tm
+(- Exports & Billing: PDF invoice generator, GST line-items, CSV/Excel batch exports) Tj
+/F1 10.5 Tf
+1 0 0 1 54 575 Tm
+(- Security: HTTPS/TLS encryption, timing-safe auth checks, automated daily backups) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 1225 >>
+stream
+BT
+/F2 16 Tf
+1 0 0 1 54 760 Tm
+(MS Pro - System Requirements & Buying Checklist) Tj
+/F2 12 Tf
+1 0 0 1 54 728 Tm
+(3. What You Need to Buy & Activate MS Pro) Tj
+/F1 10.5 Tf
+1 0 0 1 54 708 Tm
+(- Buyer Details: Full Name, Work Email, and Phone / WhatsApp number) Tj
+/F1 10.5 Tf
+1 0 0 1 54 693 Tm
+(- Business Details: Registered Business Name and Business Location \(City, State\)) Tj
+/F1 10.5 Tf
+1 0 0 1 54 678 Tm
+(- Tax Invoice \(Optional\): Valid 15-character GSTIN for B2B GST invoicing) Tj
+/F1 10.5 Tf
+1 0 0 1 54 663 Tm
+(- Deployment Choice: Managed Cloud \(zero setup\) or Self-Hosted \(Docker / Node.js\)) Tj
+/F1 10.5 Tf
+1 0 0 1 54 648 Tm
+() Tj
+/F2 12 Tf
+1 0 0 1 54 625 Tm
+(4. Licensing Plans \(INR via Razorpay\)) Tj
+/F1 10.5 Tf
+1 0 0 1 54 605 Tm
+(- Starter License \(INR 4,999\): Up to 5 users, core dashboard, PDF & CSV exports) Tj
+/F1 10.5 Tf
+1 0 0 1 54 590 Tm
+(- Pro Business \(INR 14,999\): Unlimited users, workflow automation, GST billing) Tj
+/F1 10.5 Tf
+1 0 0 1 54 575 Tm
+(- Enterprise / Source \(INR 39,999\): Self-hosted Docker, custom APIs & team training) Tj
+/F1 10.5 Tf
+1 0 0 1 54 560 Tm
+() Tj
+/F1 10.5 Tf
+1 0 0 1 54 537 Tm
+(Support: hiteshjagdishsuthar@gmail.com | +91 8657980421 | Mumbai, Maharashtra) Tj
+ET
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000191 00000 n 
+0000000266 00000 n 
+0000000402 00000 n 
+0000001564 00000 n 
+0000001700 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+2977
+%%EOF

@@ -70,10 +70,33 @@ type ProductItem = {
   description: string;
 };
 
+type OrderItem = {
+  id: number;
+  orderRef: string;
+  productName: string;
+  planName: string;
+  amountInr: number;
+  name: string;
+  email: string;
+  phone: string;
+  businessName: string;
+  businessLocation: string;
+  gstNumber: string;
+  businessType: string;
+  deployment: string;
+  teamSize: string;
+  notes: string;
+  paymentStatus: 'pending' | 'paid' | 'invoice-requested' | 'fulfilled';
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  createdAt: string;
+};
+
 type PortalState = {
   posts: PostItem[];
   cases: CaseItem[];
   products: ProductItem[];
+  orders: OrderItem[];
   contact: ContactData;
   inquiries: InquiryItem[];
   subscribers: SubscriberItem[];
@@ -81,6 +104,7 @@ type PortalState = {
     posts: string;
     cases: string;
     products: string;
+    orders: string;
     contact: string;
     inquiries: string;
     subscribers: string;
@@ -96,6 +120,7 @@ if (root) {
   let posts = initial.posts;
   let cases = initial.cases;
   let products = initial.products ?? [];
+  let orders = initial.orders ?? [];
   let inquiries = initial.inquiries ?? [];
   let subscribers = initial.subscribers ?? [];
   const { endpoints } = initial;
@@ -732,11 +757,114 @@ if (root) {
     setStatus(productStatus, 'Product saved and published live.');
   });
 
+  /* ---------- Software Orders ---------- */
+  const ordersList = root.querySelector<HTMLElement>('[data-orders-list]');
+  const ordersStatus = root.querySelector<HTMLElement>('[data-orders-status]');
+  const ordersCount = root.querySelector<HTMLElement>('[data-orders-count]');
+
+  const renderOrders = () => {
+    if (ordersCount) ordersCount.textContent = String(orders.length);
+    if (!ordersList) return;
+    ordersList.replaceChildren();
+
+    if (orders.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'mb-0 rounded-2xl border border-subtle p-6 text-center text-sm text-subtle';
+      empty.textContent = 'No software orders yet. Purchases from /products/ms-pro/ will appear here.';
+      ordersList.appendChild(empty);
+      return;
+    }
+
+    orders.forEach((ord) => {
+      const card = document.createElement('article');
+      card.className = 'rounded-2xl border border-subtle p-5';
+
+      const top = document.createElement('div');
+      top.className = 'flex flex-wrap items-start justify-between gap-3';
+
+      const info = document.createElement('div');
+      const title = document.createElement('p');
+      title.className = 'mb-0 font-semibold text-default';
+      title.textContent = `${ord.orderRef} · ${ord.planName} (₹${ord.amountInr.toLocaleString('en-IN')})`;
+      const buyer = document.createElement('p');
+      buyer.className = 'mt-1 mb-0 text-sm text-default';
+      buyer.textContent = `${ord.name} (${ord.businessName} · ${ord.businessLocation})`;
+      const contact = document.createElement('p');
+      contact.className = 'mt-0.5 mb-0 text-xs text-subtle';
+      const parts = [ord.email, ord.phone];
+      if (ord.gstNumber) parts.push(`GSTIN: ${ord.gstNumber}`);
+      if (ord.razorpayPaymentId) parts.push(`RZP Payment: ${ord.razorpayPaymentId}`);
+      parts.push(formatDate(ord.createdAt));
+      contact.textContent = parts.join(' · ');
+      info.append(title, buyer, contact);
+
+      const controls = document.createElement('div');
+      controls.className = 'flex flex-wrap items-center gap-2';
+
+      const select = document.createElement('select');
+      select.className = 'form-select h-9 rounded-full border-subtle bg-muted px-3 text-xs font-semibold';
+      select.setAttribute('aria-label', `Order status for ${ord.orderRef}`);
+      (['pending', 'invoice-requested', 'paid', 'fulfilled'] as const).forEach((s) => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s;
+        opt.selected = ord.paymentStatus === s;
+        select.appendChild(opt);
+      });
+      select.addEventListener('change', async () => {
+        const res = await fetch(endpoints.orders, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderRef: ord.orderRef, paymentStatus: select.value }),
+        });
+        const json = (await res.json()) as { orders?: OrderItem[]; error?: string };
+        if (!res.ok) {
+          setStatus(ordersStatus, json.error ?? 'Failed to update order.', true);
+          return;
+        }
+        orders = json.orders ?? orders;
+        setStatus(ordersStatus, `Updated ${ord.orderRef} to ${select.value}.`);
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-sm btn-outline-neutral px-3 text-danger';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', async () => {
+        if (!window.confirm(`Delete order "${ord.orderRef}"?`)) return;
+        const res = await fetch(`${endpoints.orders}?id=${ord.id}`, { method: 'DELETE' });
+        const json = (await res.json()) as { orders?: OrderItem[]; error?: string };
+        if (!res.ok) {
+          setStatus(ordersStatus, json.error ?? 'Failed to delete order.', true);
+          return;
+        }
+        orders = json.orders ?? orders.filter((item) => item.id !== ord.id);
+        renderOrders();
+        setStatus(ordersStatus, 'Order deleted.');
+      });
+
+      controls.append(select, delBtn);
+      top.append(info, controls);
+      card.appendChild(top);
+
+      const details = [ord.businessType, ord.deployment, ord.teamSize].filter(Boolean);
+      if (details.length > 0 || ord.notes) {
+        const meta = document.createElement('p');
+        meta.className = 'mt-3 mb-0 rounded-xl bg-muted/60 px-3.5 py-2.5 text-xs text-subtle';
+        meta.textContent = [details.join(' · '), ord.notes].filter(Boolean).join(' — ');
+        card.appendChild(meta);
+      }
+
+      ordersList.appendChild(card);
+    });
+  };
+
   renderPosts();
   renderCases();
   renderProducts();
   renderInquiries();
   renderSubscribers();
+  renderOrders();
   if (posts[0]) fillPostForm(posts[0]);
   if (cases[0]) fillCaseForm(cases[0]);
   if (products[0]) fillProductForm(products[0]);

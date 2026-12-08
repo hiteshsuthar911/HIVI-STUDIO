@@ -69,6 +69,32 @@ export type ProductRecord = {
   sortOrder: number;
 };
 
+export type OrderStatus = 'pending' | 'paid' | 'invoice-requested' | 'fulfilled';
+
+export type OrderRecord = {
+  id: number;
+  orderRef: string;
+  productSlug: string;
+  productName: string;
+  planId: string;
+  planName: string;
+  amountInr: number;
+  name: string;
+  email: string;
+  phone: string;
+  businessName: string;
+  businessLocation: string;
+  gstNumber: string;
+  businessType: string;
+  deployment: string;
+  teamSize: string;
+  notes: string;
+  paymentStatus: OrderStatus;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  createdAt: string;
+};
+
 export function slugify(input: string): string {
   return input
     .toLowerCase()

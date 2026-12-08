@@ -140,6 +140,195 @@ document.querySelectorAll<HTMLElement>('[data-ms-tabs]').forEach((tabsRoot) => {
   });
 });
 
+/* ---------- interactive PDF / documentation viewer ---------- */
+document.querySelectorAll<HTMLElement>('[data-pdf-viewer]').forEach((viewer) => {
+  const pageButtons = [...viewer.querySelectorAll<HTMLButtonElement>('[data-pdf-page-btn]')];
+  const pages = [...viewer.querySelectorAll<HTMLElement>('[data-pdf-page]')];
+  const indicator = viewer.querySelector<HTMLElement>('[data-pdf-page-indicator]');
+  const prevBtn = viewer.querySelector<HTMLButtonElement>('[data-pdf-prev]');
+  const nextBtn = viewer.querySelector<HTMLButtonElement>('[data-pdf-next]');
+  const canvas = viewer.querySelector<HTMLElement>('[data-pdf-canvas]');
+  const zoomLabel = viewer.querySelector<HTMLElement>('[data-pdf-zoom-label]');
+
+  let currentPage = 0;
+  let zoom = 100;
+
+  const setPage = (idx: number) => {
+    currentPage = Math.max(0, Math.min(pages.length - 1, idx));
+    pageButtons.forEach((btn, i) => {
+      const active = i === currentPage;
+      btn.setAttribute('aria-selected', String(active));
+      btn.classList.toggle('bg-ink', active);
+      btn.classList.toggle('text-white', active);
+      btn.classList.toggle('text-default', !active);
+      btn.classList.toggle('hover:bg-white', !active);
+    });
+    pages.forEach((p, i) => {
+      p.hidden = i !== currentPage;
+    });
+    if (indicator) indicator.textContent = `Page ${currentPage + 1} of ${pages.length}`;
+    if (prevBtn) prevBtn.disabled = currentPage === 0;
+    if (nextBtn) nextBtn.disabled = currentPage === pages.length - 1;
+  };
+
+  pageButtons.forEach((btn, i) => btn.addEventListener('click', () => setPage(i)));
+  prevBtn?.addEventListener('click', () => setPage(currentPage - 1));
+  nextBtn?.addEventListener('click', () => setPage(currentPage + 1));
+
+  viewer.querySelectorAll<HTMLButtonElement>('[data-pdf-zoom]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const dir = btn.dataset.pdfZoom;
+      zoom = dir === 'in' ? Math.min(115, zoom + 5) : Math.max(85, zoom - 5);
+      if (zoomLabel) zoomLabel.textContent = `${zoom}%`;
+      if (canvas) canvas.style.zoom = `${zoom / 100}`;
+    });
+  });
+
+  setPage(0);
+});
+
+/* ---------- MS Pro buy form + Razorpay checkout ---------- */
+const msBuyForm = document.querySelector<HTMLFormElement>('[data-ms-buy-form]');
+if (msBuyForm) {
+  const statusEl = msBuyForm.querySelector<HTMLElement>('[data-ms-buy-status]')!;
+  const summaryEl = msBuyForm.querySelector<HTMLElement>('[data-selected-plan-summary]');
+  const submitBtn = msBuyForm.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const radios = [...msBuyForm.querySelectorAll<HTMLInputElement>('[data-plan-radio]')];
+
+  const syncPlanSummary = () => {
+    const checked = radios.find((r) => r.checked) ?? radios[0];
+    if (checked && summaryEl) {
+      summaryEl.textContent = `${checked.dataset.planName ?? ''} · ${checked.dataset.planPrice ?? ''}`;
+    }
+  };
+  radios.forEach((r) => r.addEventListener('change', syncPlanSummary));
+  syncPlanSummary();
+
+  const loadRazorpaySdk = (): Promise<boolean> =>
+    new Promise((resolve) => {
+      if ((window as unknown as { Razorpay?: unknown }).Razorpay) return resolve(true);
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.head.appendChild(script);
+    });
+
+  msBuyForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!msBuyForm.checkValidity()) {
+      const firstInvalid = msBuyForm.querySelector<HTMLElement>(':invalid');
+      statusEl.textContent = 'Please fill in all required personal, business, and location fields.';
+      firstInvalid?.focus();
+      return;
+    }
+
+    const data = new FormData(msBuyForm);
+    const payload = {
+      name: String(data.get('name') ?? '').trim(),
+      email: String(data.get('email') ?? '').trim(),
+      phone: String(data.get('phone') ?? '').trim(),
+      businessName: String(data.get('businessName') ?? '').trim(),
+      businessLocation: String(data.get('businessLocation') ?? '').trim(),
+      gstNumber: String(data.get('gstNumber') ?? '').trim(),
+      businessType: String(data.get('businessType') ?? '').trim(),
+      deployment: String(data.get('deployment') ?? '').trim(),
+      teamSize: String(data.get('teamSize') ?? '').trim(),
+      notes: String(data.get('notes') ?? '').trim(),
+      planId: String(data.get('planId') ?? 'business').trim(),
+    };
+
+    if (submitBtn) submitBtn.disabled = true;
+    statusEl.textContent = 'Creating order...';
+
+    try {
+      const createRes = await fetch(msBuyForm.dataset.createEndpoint!, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const order = (await createRes.json()) as {
+        ok?: boolean;
+        mode?: 'razorpay' | 'recorded';
+        orderRef?: string;
+        keyId?: string;
+        razorpayOrderId?: string;
+        amount?: number;
+        currency?: string;
+        planName?: string;
+        message?: string;
+        error?: string;
+      };
+
+      if (!createRes.ok || !order.ok) {
+        statusEl.textContent = order.error ?? 'Could not create order.';
+        return;
+      }
+
+      if (order.mode !== 'razorpay') {
+        statusEl.textContent = `${order.message} (Reference: ${order.orderRef})`;
+        msBuyForm.reset();
+        syncPlanSummary();
+        return;
+      }
+
+      const sdkLoaded = await loadRazorpaySdk();
+      const RazorpayCtor = (
+        window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { open: () => void } }
+      ).Razorpay;
+      if (!sdkLoaded || !RazorpayCtor) {
+        statusEl.textContent = `Order ${order.orderRef} saved, but Razorpay Checkout could not load. Please check your connection.`;
+        return;
+      }
+
+      const rzp = new RazorpayCtor({
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency ?? 'INR',
+        name: 'HIVI STUDIO',
+        description: `MS Pro — ${order.planName}`,
+        order_id: order.razorpayOrderId,
+        prefill: {
+          name: payload.name,
+          email: payload.email,
+          contact: payload.phone,
+        },
+        notes: {
+          orderRef: order.orderRef,
+          businessName: payload.businessName,
+          gstNumber: payload.gstNumber,
+        },
+        theme: { color: '#99ea48' },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          statusEl.textContent = 'Verifying Razorpay payment...';
+          const verifyRes = await fetch(msBuyForm.dataset.verifyEndpoint!, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderRef: order.orderRef, ...response }),
+          });
+          const verifyJson = (await verifyRes.json()) as { ok?: boolean; error?: string };
+          if (!verifyRes.ok || !verifyJson.ok) {
+            statusEl.textContent = verifyJson.error ?? 'Payment verification failed.';
+            return;
+          }
+          statusEl.textContent = `Payment confirmed! Order ${order.orderRef} (Payment ID: ${response.razorpay_payment_id}). Check your email for activation.`;
+          msBuyForm.reset();
+          syncPlanSummary();
+        },
+      });
+      rzp.open();
+    } catch {
+      statusEl.textContent = 'Network error while creating order.';
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
+}
+
 /* ---------- case studies: filter, featured circle, drag to scroll ---------- */
 const cases = document.querySelector<HTMLElement>('[data-cases]');
 if (cases) {

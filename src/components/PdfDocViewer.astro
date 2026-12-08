@@ -1,0 +1,151 @@
+---
+import Icon from './Icon.astro';
+import type { MsProDocPage } from '../data/ms-pro';
+import { url } from '../utils/url';
+
+interface Props {
+  title?: string;
+  fileName?: string;
+  pdfPath: string;
+  pages: MsProDocPage[];
+}
+
+const {
+  title = 'Software Documentation & Technical Specifications',
+  fileName = 'ms-pro-guide.pdf',
+  pdfPath,
+  pages,
+} = Astro.props;
+const pdfHref = url(pdfPath);
+---
+
+<div class="overflow-hidden rounded-[2rem] bg-white shadow-[0_0_0_1px_rgb(1_2_5/0.06)]" data-pdf-viewer>
+  {/* Viewer Top Bar */}
+  <div class="panel-dark flex flex-wrap items-center justify-between gap-4 bg-night px-5 py-4 sm:px-7">
+    <div class="flex items-center gap-3">
+      <span class="grid size-9 place-items-center rounded-xl bg-primary text-ink">
+        <Icon name="book-open" size={18} />
+      </span>
+      <div>
+        <p class="mb-0 text-sm font-semibold text-white">{fileName}</p>
+        <p class="mb-0 text-xs text-white/65">{title}</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex items-center gap-1 rounded-full bg-white/10 px-2 py-1 text-xs text-white">
+        <button
+          type="button"
+          class="grid size-7 cursor-pointer place-items-center rounded-full hover:bg-white/15"
+          aria-label="Zoom out"
+          data-pdf-zoom="out"
+        >
+          <Icon name="minus" size={14} />
+        </button>
+        <span class="min-w-11 text-center font-semibold tabular-nums" data-pdf-zoom-label>
+          100%
+        </span>
+        <button
+          type="button"
+          class="grid size-7 cursor-pointer place-items-center rounded-full hover:bg-white/15"
+          aria-label="Zoom in"
+          data-pdf-zoom="in"
+        >
+          <Icon name="plus" size={14} />
+        </button>
+      </div>
+
+      <a href={pdfHref} target="_blank" rel="noopener" class="btn btn-sm btn-outline-light px-4">
+        Open PDF
+      </a>
+      <a href={pdfHref} download={fileName} class="btn btn-sm btn-light px-4">
+        Download PDF
+      </a>
+    </div>
+  </div>
+
+  {/* Viewer Body: Page Sidebar + A4 Sheet */}
+  <div class="grid lg:grid-cols-[18rem_minmax(0,1fr)]">
+    <aside class="border-b border-subtle bg-muted/40 p-4 lg:border-e lg:border-b-0 lg:p-5">
+      <p class="mb-3 px-2 text-xs font-semibold tracking-wider text-subtle uppercase">
+        Documents ({pages.length} Pages)
+      </p>
+      <div class="flex flex-col gap-1.5" role="tablist" aria-label="Software documentation pages">
+        {pages.map((page, i) => (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={i === 0 ? 'true' : 'false'}
+            class:list={[
+              'flex cursor-pointer items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition-colors',
+              i === 0 ? 'bg-ink text-white' : 'text-default hover:bg-white',
+            ]}
+            data-pdf-page-btn={String(i)}
+          >
+            <span class="truncate">{page.title}</span>
+          </button>
+        ))}
+      </div>
+    </aside>
+
+    <div class="bg-muted/70 p-4 sm:p-8 lg:p-10">
+      <div class="mx-auto max-w-[48rem] origin-top transition-transform duration-200" data-pdf-canvas>
+        {pages.map((page, i) => (
+          <article
+            role="tabpanel"
+            hidden={i > 0}
+            class="rounded-2xl bg-white p-6 shadow-[0_1rem_2.5rem_-1rem_rgb(1_2_5/0.15),0_0_0_1px_rgb(1_2_5/0.06)] sm:p-10"
+            data-pdf-page={String(i)}
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-subtle pb-4">
+              <span class="rounded-full bg-primary/25 px-3 py-1 text-xs font-semibold text-default">
+                Page {page.pageNumber} of {pages.length}
+              </span>
+              <span class="text-xs font-medium text-subtle">HIVI STUDIO · MS Pro Docs</span>
+            </div>
+
+            <h3 class="heading mt-5 mb-1 text-2xl sm:text-[1.75rem]">{page.title}</h3>
+            <p class="mt-0 mb-6 text-sm text-subtle">{page.subtitle}</p>
+
+            <div class="space-y-6">
+              {page.sections.map((sec) => (
+                <div>
+                  <h4 class="mb-3 text-xs font-semibold tracking-[0.08em] text-primary-darker uppercase">
+                    {sec.heading}
+                  </h4>
+                  <div class="divide-y divide-subtle rounded-2xl border border-subtle">
+                    {sec.rows.map((row) => (
+                      <div class="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4">
+                        <span class="text-sm font-semibold text-default">{row.item}</span>
+                        <span class="text-sm leading-[1.6] text-subtle">{row.detail}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {page.note && (
+              <p class="mt-6 mb-0 rounded-xl bg-muted/60 px-4 py-3 text-xs leading-[1.6] text-default">
+                <strong>Note:</strong> {page.note}
+              </p>
+            )}
+          </article>
+        ))}
+      </div>
+
+      {/* Bottom Page Navigation */}
+      <div class="mx-auto mt-5 flex max-w-[48rem] items-center justify-between gap-4">
+        <button type="button" class="btn btn-sm btn-outline-neutral px-4" data-pdf-prev>
+          <Icon name="arrow-left" size={16} /> Prev Page
+        </button>
+        <p class="mb-0 text-sm font-medium text-subtle tabular-nums" data-pdf-page-indicator>
+          Page 1 of {pages.length}
+        </p>
+        <button type="button" class="btn btn-sm btn-neutral px-4" data-pdf-next>
+          Next Page <Icon name="arrow-right" size={16} />
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

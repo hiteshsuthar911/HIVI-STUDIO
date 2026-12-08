@@ -10,6 +10,7 @@ import {
   getContactSettings,
   getDbInfo,
   getInquiries,
+  getOrders,
   getPosts,
   getProducts,
   getSubscribers,
@@ -21,10 +22,11 @@ if (!session) {
   return Astro.redirect(url('/login/'));
 }
 
-const [posts, cases, products, contact, inquiries, subscribers] = await Promise.all([
+const [posts, cases, products, orders, contact, inquiries, subscribers] = await Promise.all([
   getPosts(),
   getCases(),
   getProducts(),
+  getOrders(),
   getContactSettings(),
   getInquiries(),
   getSubscribers(),
@@ -35,6 +37,7 @@ const initialData = JSON.stringify({
   posts,
   cases,
   products,
+  orders,
   contact,
   inquiries,
   subscribers,
@@ -42,6 +45,7 @@ const initialData = JSON.stringify({
     posts: url('/api/posts'),
     cases: url('/api/cases'),
     products: url('/api/products'),
+    orders: url('/api/orders'),
     contact: url('/api/contact'),
     inquiries: url('/api/inquiries'),
     subscribers: url('/api/subscribers'),
@@ -105,6 +109,15 @@ const initialData = JSON.stringify({
           data-tab-btn="inquiries"
         >
           Inquiries (<span data-inquiries-count>{inquiries.length}</span>)
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          class="btn btn-sm btn-outline-neutral px-6"
+          data-tab-btn="orders"
+        >
+          Orders (<span data-orders-count>{orders.length}</span>)
         </button>
       </div>
 
@@ -657,6 +670,22 @@ const initialData = JSON.stringify({
           <p class="mb-0 min-h-5 text-sm text-subtle" role="status" aria-live="polite" data-product-status></p>
         </div>
       </form>
+    </div>
+
+    {/* Tab 6: MS Pro Orders */}
+    <div class="mt-8" data-tab-panel="orders" hidden>
+      <div class="rounded-3xl bg-white p-6 sm:p-8">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="heading mb-0 text-2xl">Software Orders &amp; Razorpay Payments</h2>
+            <p class="mt-1 mb-0 text-sm text-subtle">
+              MS Pro purchases with business, location, GSTIN, plan, and Razorpay status.
+            </p>
+          </div>
+          <p class="mb-0 text-sm text-subtle" role="status" aria-live="polite" data-orders-status></p>
+        </div>
+        <div class="space-y-4" data-orders-list></div>
+      </div>
     </div>
   </section>
 </Layout>

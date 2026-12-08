@@ -7,8 +7,10 @@ import { url } from '../utils/url';
 import {
   mongoAddSubscriber,
   mongoCreateInquiry,
+  mongoCreateOrder,
   mongoDeleteCase,
   mongoDeleteInquiry,
+  mongoDeleteOrder,
   mongoDeletePost,
   mongoDeleteProduct,
   mongoDeleteSubscriber,
@@ -16,6 +18,7 @@ import {
   mongoGetCases,
   mongoGetContactSettings,
   mongoGetInquiries,
+  mongoGetOrders,
   mongoGetPostBySlug,
   mongoGetPosts,
   mongoGetProductBySlug,
@@ -23,6 +26,7 @@ import {
   mongoGetSubscribers,
   mongoUpdateContactSettings,
   mongoUpdateInquiryStatus,
+  mongoUpdateOrderPayment,
   mongoUpsertCase,
   mongoUpsertPost,
   mongoUpsertProduct,
@@ -33,6 +37,8 @@ import {
   type ContactSettings,
   type InquiryRecord,
   type InquiryStatus,
+  type OrderRecord,
+  type OrderStatus,
   type PostRecord,
   type ProductRecord,
   type ProductStatus,
@@ -45,6 +51,8 @@ export {
   type ContactSettings,
   type InquiryRecord,
   type InquiryStatus,
+  type OrderRecord,
+  type OrderStatus,
   type PostRecord,
   type ProductRecord,
   type ProductStatus,
@@ -184,6 +192,29 @@ async function ensureReady(): Promise<Client> {
             description TEXT NOT NULL,
             sort_order INTEGER NOT NULL DEFAULT 0,
             updated_at TEXT NOT NULL
+          )`,
+          `CREATE TABLE IF NOT EXISTS orders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            order_ref TEXT NOT NULL UNIQUE,
+            product_slug TEXT NOT NULL,
+            product_name TEXT NOT NULL,
+            plan_id TEXT NOT NULL,
+            plan_name TEXT NOT NULL,
+            amount_inr INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL,
+            phone TEXT NOT NULL,
+            business_name TEXT NOT NULL,
+            business_location TEXT NOT NULL,
+            gst_number TEXT NOT NULL DEFAULT '',
+            business_type TEXT NOT NULL DEFAULT '',
+            deployment TEXT NOT NULL DEFAULT '',
+            team_size TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            payment_status TEXT NOT NULL DEFAULT 'pending',
+            razorpay_order_id TEXT NOT NULL DEFAULT '',
+            razorpay_payment_id TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
           )`,
         ],
         'write',
@@ -748,4 +779,104 @@ export async function deleteProduct(slug: string): Promise<void> {
   if (useMongo()) return mongoDeleteProduct(slug);
   const client = await ensureReady();
   await client.execute({ sql: 'DELETE FROM products WHERE slug = ?', args: [slug] });
+}
+
+export async function createOrder(input: Omit<OrderRecord, 'id' | 'createdAt'>): Promise<OrderRecord> {
+  if (useMongo()) return mongoCreateOrder(input);
+  const client = await ensureReady();
+  const createdAt = new Date().toISOString();
+  const res = await client.execute({
+    sql: `INSERT INTO orders (
+            order_ref, product_slug, product_name, plan_id, plan_name, amount_inr,
+            name, email, phone, business_name, business_location, gst_number,
+            business_type, deployment, team_size, notes, payment_status,
+            razorpay_order_id, razorpay_payment_id, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    args: [
+      input.orderRef,
+      input.productSlug,
+      input.productName,
+      input.planId,
+      input.planName,
+      input.amountInr,
+      input.name,
+      input.email,
+      input.phone,
+      input.businessName,
+      input.businessLocation,
+      input.gstNumber,
+      input.businessType,
+      input.deployment,
+      input.teamSize,
+      input.notes,
+      input.paymentStatus,
+      input.razorpayOrderId,
+      input.razorpayPaymentId,
+      createdAt,
+    ],
+  });
+  return { ...input, id: Number(res.lastInsertRowid ?? 0), createdAt };
+}
+
+export async function getOrders(): Promise<OrderRecord[]> {
+  if (useMongo()) return mongoGetOrders();
+  const client = await ensureReady();
+  const res = await client.execute('SELECT * FROM orders ORDER BY id DESC');
+  return res.rows.map((row) => ({
+    id: Number(row.id),
+    orderRef: String(row.order_ref),
+    productSlug: String(row.product_slug),
+    productName: String(row.product_name),
+    planId: String(row.plan_id),
+    planName: String(row.plan_name),
+    amountInr: Number(row.amount_inr),
+    name: String(row.name),
+    email: String(row.email),
+    phone: String(row.phone),
+    businessName: String(row.business_name),
+    businessLocation: String(row.business_location),
+    gstNumber: String(row.gst_number ?? ''),
+    businessType: String(row.business_type ?? ''),
+    deployment: String(row.deployment ?? ''),
+    teamSize: String(row.team_size ?? ''),
+    notes: String(row.notes ?? ''),
+    paymentStatus: (String(row.payment_status) as OrderStatus) || 'pending',
+    razorpayOrderId: String(row.razorpay_order_id ?? ''),
+    razorpayPaymentId: String(row.razorpay_payment_id ?? ''),
+    createdAt: String(row.created_at),
+  }));
+}
+
+export async function updateOrderPayment(
+  orderRef: string,
+  patch: { paymentStatus?: OrderStatus; razorpayOrderId?: string; razorpayPaymentId?: string },
+): Promise<OrderRecord | null> {
+  if (useMongo()) return mongoUpdateOrderPayment(orderRef, patch);
+  const client = await ensureReady();
+  const sets: string[] = [];
+  const args: (string | number)[] = [];
+  if (patch.paymentStatus !== undefined) {
+    sets.push('payment_status = ?');
+    args.push(patch.paymentStatus);
+  }
+  if (patch.razorpayOrderId !== undefined) {
+    sets.push('razorpay_order_id = ?');
+    args.push(patch.razorpayOrderId);
+  }
+  if (patch.razorpayPaymentId !== undefined) {
+    sets.push('razorpay_payment_id = ?');
+    args.push(patch.razorpayPaymentId);
+  }
+  if (sets.length > 0) {
+    args.push(orderRef);
+    await client.execute({ sql: `UPDATE orders SET ${sets.join(', ')} WHERE order_ref = ?`, args });
+  }
+  const all = await getOrders();
+  return all.find((o) => o.orderRef === orderRef) ?? null;
+}
+
+export async function deleteOrder(id: number): Promise<void> {
+  if (useMongo()) return mongoDeleteOrder(id);
+  const client = await ensureReady();
+  await client.execute({ sql: 'DELETE FROM orders WHERE id = ?', args: [id] });
 }
