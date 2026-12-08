@@ -11,6 +11,7 @@ import {
   getDbInfo,
   getInquiries,
   getPosts,
+  getProducts,
   getSubscribers,
 } from '../../lib/db';
 import { url } from '../../utils/url';
@@ -20,9 +21,10 @@ if (!session) {
   return Astro.redirect(url('/login/'));
 }
 
-const [posts, cases, contact, inquiries, subscribers] = await Promise.all([
+const [posts, cases, products, contact, inquiries, subscribers] = await Promise.all([
   getPosts(),
   getCases(),
+  getProducts(),
   getContactSettings(),
   getInquiries(),
   getSubscribers(),
@@ -32,12 +34,14 @@ const dbInfo = getDbInfo();
 const initialData = JSON.stringify({
   posts,
   cases,
+  products,
   contact,
   inquiries,
   subscribers,
   endpoints: {
     posts: url('/api/posts'),
     cases: url('/api/cases'),
+    products: url('/api/products'),
     contact: url('/api/contact'),
     inquiries: url('/api/inquiries'),
     subscribers: url('/api/subscribers'),
@@ -74,6 +78,15 @@ const initialData = JSON.stringify({
           data-tab-btn="cases"
         >
           Case Studies ({cases.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          class="btn btn-sm btn-outline-neutral px-6"
+          data-tab-btn="products"
+        >
+          Products (<span data-products-count>{products.length}</span>)
         </button>
         <button
           type="button"
@@ -471,6 +484,179 @@ const initialData = JSON.stringify({
         <p class="mb-3 min-h-5 text-sm text-subtle" role="status" aria-live="polite" data-subscribers-status></p>
         <div class="space-y-2.5" data-subscribers-list></div>
       </div>
+    </div>
+
+    {/* Tab 5: Software Products */}
+    <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_32rem]" data-tab-panel="products" hidden>
+      <div class="rounded-3xl bg-white p-6 sm:p-8">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="heading mb-0 text-2xl">Software Products</h2>
+            <p class="mt-1 mb-0 text-sm text-subtle">Self-made software listed on the home page &amp; /products/.</p>
+          </div>
+          <button type="button" class="btn btn-sm btn-neutral px-5" data-new-product>
+            + New Product
+          </button>
+        </div>
+        <div class="space-y-3" data-products-list></div>
+      </div>
+
+      <form class="rounded-3xl bg-white p-6 sm:p-8" data-product-form>
+        <h3 class="heading mb-5 text-xl" data-product-heading>
+          Create New Product
+        </h3>
+        <input type="hidden" name="originalSlug" />
+        <div class="space-y-4">
+          <div>
+            <label for="prod-title" class="mb-1.5 block text-sm font-semibold">
+              Product Name *
+            </label>
+            <input
+              id="prod-title"
+              name="title"
+              required
+              placeholder="e.g. Astro Agency CMS Kit"
+              class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+            />
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="prod-slug" class="mb-1.5 block text-sm font-semibold">
+                Slug (optional)
+              </label>
+              <input
+                id="prod-slug"
+                name="slug"
+                placeholder="auto-generated"
+                class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+              />
+            </div>
+            <div>
+              <label for="prod-status" class="mb-1.5 block text-sm font-semibold">
+                Status
+              </label>
+              <select
+                id="prod-status"
+                name="status"
+                class="form-select h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+              >
+                <option value="live">Available (Live)</option>
+                <option value="beta">Beta</option>
+                <option value="coming-soon">Coming Soon</option>
+              </select>
+            </div>
+            <div>
+              <label for="prod-price" class="mb-1.5 block text-sm font-semibold">
+                Price
+              </label>
+              <input
+                id="prod-price"
+                name="price"
+                placeholder="₹4,999 or $49"
+                class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+              />
+            </div>
+            <div>
+              <label for="prod-billing" class="mb-1.5 block text-sm font-semibold">
+                Billing Type
+              </label>
+              <input
+                id="prod-billing"
+                name="billingType"
+                placeholder="One-time / Monthly"
+                class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+              />
+            </div>
+          </div>
+          <div>
+            <label for="prod-tagline" class="mb-1.5 block text-sm font-semibold">
+              Short Tagline *
+            </label>
+            <input
+              id="prod-tagline"
+              name="tagline"
+              required
+              placeholder="One-line pitch shown on cards"
+              class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+            />
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="prod-buy" class="mb-1.5 block text-sm font-semibold">
+                Buy / Checkout URL (optional)
+              </label>
+              <input
+                id="prod-buy"
+                name="buyUrl"
+                placeholder="Leave blank to route to /contact/"
+                class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+              />
+            </div>
+            <div>
+              <label for="prod-demo" class="mb-1.5 block text-sm font-semibold">
+                Live Demo URL (optional)
+              </label>
+              <input
+                id="prod-demo"
+                name="demoUrl"
+                placeholder="https://demo.example.com"
+                class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+              />
+            </div>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="prod-image" class="mb-1.5 block text-sm font-semibold">
+                Image Preset or URL
+              </label>
+              <input
+                id="prod-image"
+                name="imageKey"
+                list="case-image-presets"
+                class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+              />
+            </div>
+            <div>
+              <label for="prod-stack" class="mb-1.5 block text-sm font-semibold">
+                Tech Stack (comma-separated)
+              </label>
+              <input
+                id="prod-stack"
+                name="stack"
+                placeholder="Astro, TypeScript, MongoDB"
+                class="form-control h-11 rounded-xl border-transparent bg-muted px-3.5 text-sm focus:border-ink focus:bg-white"
+              />
+            </div>
+          </div>
+          <div>
+            <label for="prod-features" class="mb-1.5 block text-sm font-semibold">
+              Features (one per line)
+            </label>
+            <textarea
+              id="prod-features"
+              name="features"
+              rows="3"
+              placeholder="Lifetime updates&#10;Full TypeScript source code"
+              class="form-control rounded-xl border-transparent bg-muted p-3.5 text-sm focus:border-ink focus:bg-white"
+            ></textarea>
+          </div>
+          <div>
+            <label for="prod-desc" class="mb-1.5 block text-sm font-semibold">
+              Full Description
+            </label>
+            <textarea
+              id="prod-desc"
+              name="description"
+              rows="3"
+              class="form-control rounded-xl border-transparent bg-muted p-3.5 text-sm focus:border-ink focus:bg-white"
+            ></textarea>
+          </div>
+          <button type="submit" class="btn btn-neutral w-full justify-between px-6">
+            Save Product <Icon name="arrow-right" size={18} />
+          </button>
+          <p class="mb-0 min-h-5 text-sm text-subtle" role="status" aria-live="polite" data-product-status></p>
+        </div>
+      </form>
     </div>
   </section>
 </Layout>

@@ -115,6 +115,10 @@ export const nav: NavItem[] = [
     },
   },
   {
+    label: 'Products',
+    href: url('/products/'),
+  },
+  {
     label: 'Resources',
     href: url('/blog/'),
     children: [
@@ -545,6 +549,7 @@ export const footer = {
         { label: 'Service', href: url('/services/') },
         { label: 'Agency', href: url('/about/') },
         { label: 'Case Study', href: url('/work/') },
+        { label: 'Products', href: url('/products/') },
         { label: 'Resource', href: url('/blog/') },
         { label: 'Contact', href: url('/contact/') },
       ],

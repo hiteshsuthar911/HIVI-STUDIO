@@ -1,0 +1,125 @@
+---
+import { Image } from 'astro:assets';
+import Layout from '../../layouts/Layout.astro';
+import PageHero from '../../components/PageHero.astro';
+import Icon from '../../components/Icon.astro';
+import Cta from '../../components/Cta.astro';
+import { site } from '../../data/site';
+import { getProducts, resolveCaseImage } from '../../lib/db';
+import { url } from '../../utils/url';
+
+const products = await getProducts();
+const statusLabel = (s: string) => (s === 'coming-soon' ? 'Coming Soon' : s === 'beta' ? 'Beta' : 'Available');
+---
+
+<Layout
+  title={`Software Products — ${site.name}`}
+  description="Self-made software, full-stack starter kits, and developer tools built and maintained by HIVI STUDIO."
+>
+  <PageHero
+    eyebrow="Software Store"
+    title="Self-made software & tools built for modern web teams."
+    description="Ready-to-ship starter kits, developer utilities, and focused SaaS products engineered by HIVI STUDIO."
+    ctaLabel="Request Custom Software"
+    ctaHref={url('/contact/')}
+  />
+
+  <section class="mx-auto max-w-(--container-page) px-5 py-16 md:px-10 lg:py-24 xl:px-20">
+    {products.length > 0 ? (
+      <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+        {products.map((product) => {
+          const img = resolveCaseImage(product.imageKey);
+          const buyHref = product.buyUrl || url(`/contact/?product=${encodeURIComponent(product.title)}`);
+          const externalBuy = Boolean(product.buyUrl);
+          return (
+            <article class="group/prod flex flex-col overflow-hidden rounded-3xl bg-white" data-reveal>
+              <a href={url(`/products/${product.slug}/`)} class="block overflow-hidden">
+                {img.asset ? (
+                  <Image
+                    src={img.asset}
+                    alt={product.title}
+                    widths={[460, 920]}
+                    sizes="(min-width: 1024px) 28rem, 100vw"
+                    class="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover/prod:scale-105"
+                  />
+                ) : (
+                  <img
+                    src={img.url}
+                    alt={product.title}
+                    loading="lazy"
+                    class="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover/prod:scale-105"
+                  />
+                )}
+              </a>
+              <div class="flex grow flex-col p-7">
+                <div class="flex items-center justify-between gap-3">
+                  <span class="rounded-full bg-primary/25 px-3 py-1 text-xs font-semibold text-default">
+                    {statusLabel(product.status)}
+                  </span>
+                  <span class="text-sm font-semibold text-default">
+                    {product.price}
+                    <span class="font-normal text-subtle"> · {product.billingType}</span>
+                  </span>
+                </div>
+
+                <h2 class="heading mt-4 mb-0 text-2xl leading-[1.3]">
+                  <a
+                    href={url(`/products/${product.slug}/`)}
+                    class="text-default no-underline transition-colors hover:text-primary-darker"
+                  >
+                    {product.title}
+                  </a>
+                </h2>
+                <p class="mt-2.5 mb-0 text-[0.9375rem] leading-[1.65] text-subtle">{product.tagline}</p>
+
+                {product.stack.length > 0 && (
+                  <div class="mt-5 flex flex-wrap gap-2">
+                    {product.stack.slice(0, 4).map((tech) => (
+                      <span class="rounded-full bg-muted px-3 py-1 text-xs font-medium text-default">{tech}</span>
+                    ))}
+                  </div>
+                )}
+
+                <div class="mt-auto flex flex-wrap items-center gap-3 pt-7">
+                  <a
+                    href={buyHref}
+                    target={externalBuy ? '_blank' : undefined}
+                    rel={externalBuy ? 'noopener' : undefined}
+                    class="btn btn-sm btn-neutral px-5"
+                  >
+                    {externalBuy ? 'Buy Now' : 'Get License'} <Icon name="arrow-right" size={16} />
+                  </a>
+                  <a href={url(`/products/${product.slug}/`)} class="link-underline text-sm text-default">
+                    Details
+                  </a>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    ) : (
+      <div class="mx-auto max-w-[44rem] rounded-3xl bg-white p-8 text-center sm:p-12" data-reveal>
+        <p class="mb-3 text-sm font-semibold tracking-[0.08em] text-primary-darker uppercase">Storefront Ready</p>
+        <h2 class="heading mb-0 text-3xl">No software products published yet.</h2>
+        <p class="mt-4 mb-8 text-base leading-[1.8] text-subtle">
+          We are polishing our first in-house software releases. You can publish products anytime from the{' '}
+          <a href={url('/portal/')} class="text-default underline">
+            Admin Portal
+          </a>
+          , or reach out if you want early access.
+        </p>
+        <div class="flex flex-wrap justify-center gap-4">
+          <a href={url('/contact/')} class="btn btn-neutral px-8">
+            Get Notified <Icon name="arrow-right" size={18} />
+          </a>
+          <a href={url('/work/')} class="btn btn-outline-neutral px-8">
+            View Client Work
+          </a>
+        </div>
+      </div>
+    )}
+  </section>
+
+  <Cta />
+</Layout>

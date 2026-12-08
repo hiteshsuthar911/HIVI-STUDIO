@@ -49,15 +49,32 @@ type SubscriberItem = {
   createdAt: string;
 };
 
+type ProductItem = {
+  slug: string;
+  title: string;
+  tagline: string;
+  price: string;
+  billingType: string;
+  status: 'live' | 'beta' | 'coming-soon';
+  imageKey: string;
+  demoUrl: string;
+  buyUrl: string;
+  features: string[];
+  stack: string[];
+  description: string;
+};
+
 type PortalState = {
   posts: PostItem[];
   cases: CaseItem[];
+  products: ProductItem[];
   contact: ContactData;
   inquiries: InquiryItem[];
   subscribers: SubscriberItem[];
   endpoints: {
     posts: string;
     cases: string;
+    products: string;
     contact: string;
     inquiries: string;
     subscribers: string;
@@ -72,6 +89,7 @@ if (root) {
   const initial = JSON.parse(root.dataset.initial ?? '{}') as PortalState;
   let posts = initial.posts;
   let cases = initial.cases;
+  let products = initial.products ?? [];
   let inquiries = initial.inquiries ?? [];
   let subscribers = initial.subscribers ?? [];
   const { endpoints } = initial;
@@ -533,10 +551,150 @@ if (root) {
     });
   };
 
+  /* ---------- Software Products CRUD ---------- */
+  const productList = root.querySelector<HTMLElement>('[data-products-list]');
+  const productForm = root.querySelector<HTMLFormElement>('[data-product-form]');
+  const productStatus = root.querySelector<HTMLElement>('[data-product-status]');
+  const productHeading = root.querySelector<HTMLElement>('[data-product-heading]');
+  const productsCount = root.querySelector<HTMLElement>('[data-products-count]');
+
+  const fillProductForm = (item?: ProductItem) => {
+    if (!productForm) return;
+    (productForm.elements.namedItem('originalSlug') as HTMLInputElement).value = item?.slug ?? '';
+    (productForm.elements.namedItem('title') as HTMLInputElement).value = item?.title ?? '';
+    (productForm.elements.namedItem('slug') as HTMLInputElement).value = item?.slug ?? '';
+    (productForm.elements.namedItem('status') as HTMLSelectElement).value = item?.status ?? 'live';
+    (productForm.elements.namedItem('price') as HTMLInputElement).value = item?.price ?? '';
+    (productForm.elements.namedItem('billingType') as HTMLInputElement).value = item?.billingType ?? 'One-time';
+    (productForm.elements.namedItem('tagline') as HTMLInputElement).value = item?.tagline ?? '';
+    (productForm.elements.namedItem('buyUrl') as HTMLInputElement).value = item?.buyUrl ?? '';
+    (productForm.elements.namedItem('demoUrl') as HTMLInputElement).value = item?.demoUrl ?? '';
+    (productForm.elements.namedItem('imageKey') as HTMLInputElement).value = item?.imageKey ?? 'case-1';
+    (productForm.elements.namedItem('stack') as HTMLInputElement).value = item ? item.stack.join(', ') : '';
+    (productForm.elements.namedItem('features') as HTMLTextAreaElement).value = item ? item.features.join('\n') : '';
+    (productForm.elements.namedItem('description') as HTMLTextAreaElement).value = item?.description ?? '';
+    if (productHeading) productHeading.textContent = item ? `Edit Product: ${item.title}` : 'Create New Product';
+    setStatus(productStatus, '');
+  };
+
+  const renderProducts = () => {
+    if (productsCount) productsCount.textContent = String(products.length);
+    if (!productList) return;
+    productList.replaceChildren();
+
+    if (products.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'mb-0 rounded-2xl border border-subtle p-6 text-center text-sm text-subtle';
+      empty.textContent = 'No software products added yet. Use the form to publish your first product.';
+      productList.appendChild(empty);
+      return;
+    }
+
+    products.forEach((item) => {
+      const card = document.createElement('div');
+      card.className =
+        'flex flex-col gap-3 rounded-2xl border border-subtle p-4 sm:flex-row sm:items-center sm:justify-between';
+
+      const info = document.createElement('div');
+      info.className = 'min-w-0';
+      const title = document.createElement('p');
+      title.className = 'mb-0 truncate font-semibold text-default';
+      title.textContent = item.title;
+      const meta = document.createElement('p');
+      meta.className = 'mt-1 mb-0 text-xs text-subtle';
+      meta.textContent = `${item.price} · ${item.billingType} · ${item.status} · /products/${item.slug}/`;
+      info.append(title, meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'flex shrink-0 flex-wrap gap-2';
+
+      const viewLink = document.createElement('a');
+      viewLink.href = `${endpoints.baseUrl}products/${item.slug}/`;
+      viewLink.target = '_blank';
+      viewLink.rel = 'noopener';
+      viewLink.className = 'btn btn-sm btn-outline-neutral px-4';
+      viewLink.textContent = 'View';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'btn btn-sm btn-neutral px-4';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', () => fillProductForm(item));
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-sm btn-outline-neutral px-4 text-danger';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', async () => {
+        if (!window.confirm(`Delete "${item.title}"?`)) return;
+        const res = await fetch(`${endpoints.products}?slug=${encodeURIComponent(item.slug)}`, { method: 'DELETE' });
+        const json = (await res.json()) as { products?: ProductItem[]; error?: string };
+        if (!res.ok) {
+          setStatus(productStatus, json.error ?? 'Failed to delete product.', true);
+          return;
+        }
+        products = json.products ?? products.filter((p) => p.slug !== item.slug);
+        renderProducts();
+        if ((productForm?.elements.namedItem('originalSlug') as HTMLInputElement | null)?.value === item.slug) {
+          fillProductForm();
+        }
+        setStatus(productStatus, 'Product deleted.');
+      });
+
+      actions.append(viewLink, editBtn, delBtn);
+      card.append(info, actions);
+      productList.appendChild(card);
+    });
+  };
+
+  root.querySelector('[data-new-product]')?.addEventListener('click', () => fillProductForm());
+
+  productForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const data = new FormData(productForm);
+    const payload = {
+      originalSlug: String(data.get('originalSlug') ?? '').trim() || undefined,
+      title: String(data.get('title') ?? '').trim(),
+      slug: String(data.get('slug') ?? '').trim(),
+      status: String(data.get('status') ?? 'live'),
+      price: String(data.get('price') ?? '').trim(),
+      billingType: String(data.get('billingType') ?? '').trim(),
+      tagline: String(data.get('tagline') ?? '').trim(),
+      buyUrl: String(data.get('buyUrl') ?? '').trim(),
+      demoUrl: String(data.get('demoUrl') ?? '').trim(),
+      imageKey: String(data.get('imageKey') ?? 'case-1').trim(),
+      stack: String(data.get('stack') ?? ''),
+      features: String(data.get('features') ?? ''),
+      description: String(data.get('description') ?? '').trim(),
+    };
+
+    const res = await fetch(endpoints.products, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const json = (await res.json()) as {
+      ok?: boolean;
+      product?: ProductItem;
+      products?: ProductItem[];
+      error?: string;
+    };
+    if (!res.ok) {
+      setStatus(productStatus, json.error ?? 'Could not save product.', true);
+      return;
+    }
+    products = json.products ?? products;
+    renderProducts();
+    if (json.product) fillProductForm(json.product);
+    setStatus(productStatus, 'Product saved and published live.');
+  });
+
   renderPosts();
   renderCases();
+  renderProducts();
   renderInquiries();
   renderSubscribers();
   if (posts[0]) fillPostForm(posts[0]);
   if (cases[0]) fillCaseForm(cases[0]);
+  if (products[0]) fillProductForm(products[0]);
 }

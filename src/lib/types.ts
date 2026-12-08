@@ -45,6 +45,24 @@ export type SubscriberRecord = {
   createdAt: string;
 };
 
+export type ProductStatus = 'live' | 'beta' | 'coming-soon';
+
+export type ProductRecord = {
+  slug: string;
+  title: string;
+  tagline: string;
+  price: string;
+  billingType: string;
+  status: ProductStatus;
+  imageKey: string;
+  demoUrl: string;
+  buyUrl: string;
+  features: string[];
+  stack: string[];
+  description: string;
+  sortOrder: number;
+};
+
 export function slugify(input: string): string {
   return input
     .toLowerCase()

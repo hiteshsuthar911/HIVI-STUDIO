@@ -1,0 +1,114 @@
+---
+import { Image } from 'astro:assets';
+import Layout from '../../layouts/Layout.astro';
+import PageHero from '../../components/PageHero.astro';
+import Icon from '../../components/Icon.astro';
+import Cta from '../../components/Cta.astro';
+import { site } from '../../data/site';
+import { getProductBySlug, resolveCaseImage } from '../../lib/db';
+import { url } from '../../utils/url';
+
+const { slug = '' } = Astro.params;
+const product = await getProductBySlug(slug);
+
+if (!product) {
+  return Astro.redirect(url('/products/'));
+}
+
+const img = resolveCaseImage(product.imageKey);
+const buyHref = product.buyUrl || url(`/contact/?product=${encodeURIComponent(product.title)}`);
+const externalBuy = Boolean(product.buyUrl);
+const statusLabel = product.status === 'coming-soon' ? 'Coming Soon' : product.status === 'beta' ? 'Beta' : 'Available';
+---
+
+<Layout title={`${product.title} — ${site.name}`} description={product.tagline}>
+  <PageHero
+    eyebrow={`${statusLabel} · ${product.price} (${product.billingType})`}
+    title={product.title}
+    description={product.tagline}
+    backLabel="All Products"
+    backHref={url('/products/')}
+    ctaLabel={externalBuy ? 'Buy License' : 'Request Access'}
+    ctaHref={buyHref}
+  />
+
+  <section class="mx-auto max-w-(--container-page) px-5 py-14 md:px-10 lg:py-20 xl:px-20">
+    <div class="overflow-hidden rounded-[2rem]" data-reveal>
+      {img.asset ? (
+        <Image
+          src={img.asset}
+          alt={product.title}
+          widths={[820, 1440]}
+          sizes="(min-width: 1280px) 80rem, 100vw"
+          class="max-h-[34rem] w-full object-cover"
+        />
+      ) : (
+        <img src={img.url} alt={product.title} class="max-h-[34rem] w-full object-cover" />
+      )}
+    </div>
+
+    <div class="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_24rem]" data-reveal>
+      <div class="space-y-8 rounded-3xl bg-white p-8 sm:p-10">
+        {product.description && (
+          <div>
+            <h2 class="heading mb-0 text-2xl">Overview</h2>
+            <p class="mt-3 mb-0 whitespace-pre-line text-base leading-[1.8] text-subtle">{product.description}</p>
+          </div>
+        )}
+
+        {product.features.length > 0 && (
+          <div class:list={[{ 'border-t border-subtle pt-8': Boolean(product.description) }]}>
+            <h2 class="heading mb-0 text-2xl">What&apos;s Included</h2>
+            <ul class="mt-4 mb-0 list-none space-y-3 ps-0 text-base text-default">
+              {product.features.map((feat) => (
+                <li class="flex items-start gap-3">
+                  <span class="mt-2 size-2 shrink-0 rounded-full bg-primary-darker" aria-hidden="true" />
+                  <span>{feat}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+
+      <aside class="flex flex-col rounded-3xl bg-white p-8">
+        <p class="mb-1 text-sm font-semibold text-primary-darker uppercase">{product.billingType}</p>
+        <p class="display mb-0 text-4xl tracking-[-0.05em]">{product.price}</p>
+
+        <div class="mt-6 flex flex-col gap-3">
+          <a
+            href={buyHref}
+            target={externalBuy ? '_blank' : undefined}
+            rel={externalBuy ? 'noopener' : undefined}
+            class="btn btn-neutral w-full justify-between px-6"
+          >
+            {externalBuy ? 'Buy Now' : 'Get License'} <Icon name="arrow-right" size={18} />
+          </a>
+          {product.demoUrl && (
+            <a
+              href={product.demoUrl}
+              target="_blank"
+              rel="noopener"
+              class="btn btn-outline-neutral w-full justify-center"
+            >
+              Launch Live Demo
+            </a>
+          )}
+        </div>
+
+        {product.stack.length > 0 && (
+          <div class="mt-8 border-t border-subtle pt-6">
+            <h3 class="heading mb-0 text-lg">Built With</h3>
+            <div class="mt-4 flex flex-wrap gap-2">
+              {product.stack.map((tech) => (
+                <span class="rounded-full bg-muted px-3.5 py-1.5 text-sm font-medium text-default">{tech}</span>
+              ))}
+            </div>
+          </div>
+        )}
+      </aside>
+    </div>
+  </section>
+
+  <Cta />
+</Layout>

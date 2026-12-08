@@ -7,6 +7,8 @@ import {
   type InquiryRecord,
   type InquiryStatus,
   type PostRecord,
+  type ProductRecord,
+  type ProductStatus,
   type SubscriberRecord,
 } from './types';
 
@@ -40,12 +42,14 @@ async function getMongoDb(): Promise<Db> {
     const contactCol = db.collection<ContactSettings & { _id: string; updatedAt: string }>('contact_settings');
     const inquiriesCol = db.collection<InquiryRecord>('inquiries');
     const subsCol = db.collection<SubscriberRecord>('newsletter_subscribers');
+    const productsCol = db.collection<ProductRecord & { updatedAt: string }>('products');
 
     await Promise.all([
       postsCol.createIndex({ slug: 1 }, { unique: true }),
       casesCol.createIndex({ slug: 1 }, { unique: true }),
       inquiriesCol.createIndex({ id: -1 }),
       subsCol.createIndex({ email: 1 }, { unique: true }),
+      productsCol.createIndex({ slug: 1 }, { unique: true }),
     ]);
 
     const now = new Date().toISOString();
@@ -336,4 +340,71 @@ export async function mongoGetSubscribers(): Promise<SubscriberRecord[]> {
 export async function mongoDeleteSubscriber(id: number): Promise<void> {
   const db = await getMongoDb();
   await db.collection<SubscriberRecord>('newsletter_subscribers').deleteOne({ id });
+}
+
+export async function mongoGetProducts(): Promise<ProductRecord[]> {
+  const db = await getMongoDb();
+  return db
+    .collection<ProductRecord>('products')
+    .find({}, { projection: { _id: 0 } })
+    .sort({ sortOrder: 1 })
+    .toArray();
+}
+
+export async function mongoGetProductBySlug(slug: string): Promise<ProductRecord | null> {
+  const db = await getMongoDb();
+  return db.collection<ProductRecord>('products').findOne({ slug }, { projection: { _id: 0 } });
+}
+
+export async function mongoUpsertProduct(input: {
+  slug: string;
+  originalSlug?: string;
+  title: string;
+  tagline: string;
+  price: string;
+  billingType: string;
+  status: ProductStatus;
+  imageKey: string;
+  demoUrl: string;
+  buyUrl: string;
+  features: string[];
+  stack: string[];
+  description: string;
+}): Promise<ProductRecord> {
+  const db = await getMongoDb();
+  const col = db.collection<ProductRecord & { updatedAt: string }>('products');
+  const slug = slugify(input.slug || input.title);
+  if (!slug) throw new Error('A valid slug or title is required.');
+
+  const existing = await mongoGetProductBySlug(input.originalSlug || slug);
+  const sortOrder = existing?.sortOrder ?? (await col.countDocuments());
+
+  if (input.originalSlug && input.originalSlug !== slug) {
+    await col.deleteOne({ slug: input.originalSlug });
+  }
+
+  const doc: ProductRecord & { updatedAt: string } = {
+    slug,
+    title: input.title.trim(),
+    tagline: input.tagline.trim(),
+    price: input.price.trim() || 'Free',
+    billingType: input.billingType.trim() || 'One-time',
+    status: input.status || 'live',
+    imageKey: input.imageKey.trim() || 'case-1',
+    demoUrl: input.demoUrl.trim(),
+    buyUrl: input.buyUrl.trim(),
+    features: input.features.filter(Boolean),
+    stack: input.stack.filter(Boolean),
+    description: input.description.trim(),
+    sortOrder,
+    updatedAt: new Date().toISOString(),
+  };
+
+  await col.updateOne({ slug }, { $set: doc }, { upsert: true });
+  return (await mongoGetProductBySlug(slug))!;
+}
+
+export async function mongoDeleteProduct(slug: string): Promise<void> {
+  const db = await getMongoDb();
+  await db.collection('products').deleteOne({ slug });
 }

@@ -7,11 +7,14 @@ import { site } from '../data/site';
 import { getContactSettings } from '../lib/db';
 import { url } from '../utils/url';
 
+const productParam = Astro.url.searchParams.get('product')?.trim() ?? '';
+
 const serviceOptions: SelectOption[] = [
   { value: 'web-app', label: 'Custom Web Application', hint: 'SaaS, portals & full-stack apps' },
   { value: 'frontend', label: 'UI/UX & Frontend Engineering', hint: 'Design systems, React & Astro sites' },
   { value: 'ecommerce', label: 'E-Commerce & Headless CMS', hint: 'Fast storefronts & content platforms' },
   { value: 'audit', label: 'Technical / Performance Audit', hint: 'Speed, Core Web Vitals & architecture' },
+  { value: 'software-product', label: 'Software License / Product', hint: 'Buy or customize an HIVI STUDIO tool' },
   { value: 'custom', label: 'Other / Custom Scope', hint: 'Tell us what you need below' },
 ];
 
@@ -82,7 +85,13 @@ const contactItems = [
               class="form-control h-12 rounded-2xl border-transparent bg-muted px-4 text-[0.9375rem] focus:border-ink focus:bg-white"
             />
           </div>
-          <CustomSelect id="contact-service" name="service" label="Project Type" options={serviceOptions} />
+          <CustomSelect
+            id="contact-service"
+            name="service"
+            label="Project Type"
+            options={serviceOptions}
+            defaultValue={productParam ? 'software-product' : undefined}
+          />
           <CustomSelect id="contact-budget" name="budget" label="Estimated Budget" options={budgetOptions} />
         </div>
 
@@ -97,7 +106,7 @@ const contactItems = [
             required
             placeholder="Share your target launch window, current stack, or links to existing products..."
             class="form-control rounded-2xl border-transparent bg-muted p-4 text-[0.9375rem] focus:border-ink focus:bg-white"
-          ></textarea>
+          >{productParam ? `Interested in licensing / purchasing: ${productParam}` : ''}</textarea>
         </div>
 
         <div class="mt-7 flex flex-wrap items-center gap-5">

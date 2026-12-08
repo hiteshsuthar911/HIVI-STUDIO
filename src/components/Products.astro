@@ -1,0 +1,133 @@
+---
+import { Image } from 'astro:assets';
+import Icon from './Icon.astro';
+import { getProducts, resolveCaseImage } from '../lib/db';
+import { url } from '../utils/url';
+
+const products = await getProducts();
+const featured = products.slice(0, 3);
+const statusLabel = (s: string) => (s === 'coming-soon' ? 'Coming Soon' : s === 'beta' ? 'Beta' : 'Available');
+---
+
+<section
+  id="products"
+  class="mx-auto max-w-(--container-page) px-5 pt-16 pb-10 md:px-10 lg:pt-[5rem] lg:pb-16 xl:px-20"
+>
+  <div class="grid gap-6 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_34.75rem]" data-reveal>
+    <div>
+      <p class="mb-3 text-sm font-semibold tracking-[0.08em] text-primary-darker uppercase">Self-Made Software</p>
+      <h2 class="heading mb-0 text-[clamp(2.25rem,1.5rem+2vw,3.125rem)] leading-[1.24]">
+        Software products &amp; developer tools built in-house
+      </h2>
+    </div>
+    <div class="flex flex-col items-start justify-between gap-6">
+      <p class="mb-0 text-base leading-[1.8] text-subtle">
+        Alongside custom client builds, we engineer ready-to-deploy web templates, starter kits, and focused software
+        tools you can license for your own team.
+      </p>
+      <a href={url('/products/')} class="btn btn-outline-neutral px-10">
+        Explore Software Store <Icon name="arrow-right" size={18} />
+      </a>
+    </div>
+  </div>
+
+  {featured.length > 0 ? (
+    <div class="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {featured.map((product) => {
+        const img = resolveCaseImage(product.imageKey);
+        const buyHref = product.buyUrl || url(`/contact/?product=${encodeURIComponent(product.title)}`);
+        const externalBuy = Boolean(product.buyUrl);
+        return (
+          <article class="group/prod flex flex-col overflow-hidden rounded-3xl bg-white" data-reveal>
+            <a href={url(`/products/${product.slug}/`)} class="block overflow-hidden">
+              {img.asset ? (
+                <Image
+                  src={img.asset}
+                  alt={product.title}
+                  widths={[460, 920]}
+                  sizes="(min-width: 1024px) 28rem, 100vw"
+                  class="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover/prod:scale-105"
+                />
+              ) : (
+                <img
+                  src={img.url}
+                  alt={product.title}
+                  loading="lazy"
+                  class="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover/prod:scale-105"
+                />
+              )}
+            </a>
+            <div class="flex grow flex-col p-7">
+              <div class="flex items-center justify-between gap-3">
+                <span class="rounded-full bg-primary/25 px-3 py-1 text-xs font-semibold text-default">
+                  {statusLabel(product.status)}
+                </span>
+                <span class="text-sm font-semibold text-default">
+                  {product.price}
+                  <span class="font-normal text-subtle"> · {product.billingType}</span>
+                </span>
+              </div>
+
+              <h3 class="heading mt-4 mb-0 text-2xl leading-[1.3]">
+                <a
+                  href={url(`/products/${product.slug}/`)}
+                  class="text-default no-underline transition-colors hover:text-primary-darker"
+                >
+                  {product.title}
+                </a>
+              </h3>
+              <p class="mt-2.5 mb-0 text-[0.9375rem] leading-[1.65] text-subtle">{product.tagline}</p>
+
+              {product.stack.length > 0 && (
+                <div class="mt-5 flex flex-wrap gap-2">
+                  {product.stack.slice(0, 3).map((tech) => (
+                    <span class="rounded-full bg-muted px-3 py-1 text-xs font-medium text-default">{tech}</span>
+                  ))}
+                </div>
+              )}
+
+              <div class="mt-auto flex flex-wrap items-center gap-3 pt-6">
+                <a
+                  href={buyHref}
+                  target={externalBuy ? '_blank' : undefined}
+                  rel={externalBuy ? 'noopener' : undefined}
+                  class="btn btn-sm btn-neutral px-5"
+                >
+                  {externalBuy ? 'Buy Now' : 'Get License'} <Icon name="arrow-right" size={16} />
+                </a>
+                {product.demoUrl && (
+                  <a href={product.demoUrl} target="_blank" rel="noopener" class="btn btn-sm btn-outline-neutral px-5">
+                    Live Demo
+                  </a>
+                )}
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  ) : (
+    <div
+      class="panel-dark mt-12 flex flex-wrap items-center justify-between gap-8 rounded-[1.75rem] bg-[url(/images/bg-2.png)] bg-cover p-8 sm:p-12"
+      data-reveal
+    >
+      <div class="max-w-[40rem]">
+        <span class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold tracking-[0.06em] text-primary uppercase">
+          Launching Soon
+        </span>
+        <h3 class="heading mt-4 mb-0 text-2xl text-white sm:text-3xl">
+          First software releases are currently in the studio.
+        </h3>
+        <p class="mt-3 mb-0 text-[0.9375rem] leading-[1.7] text-white/75">
+          Our upcoming starter kits, micro-SaaS utilities, and UI tools will appear right here as soon as they ship.
+          Need a custom internal tool built sooner?
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <a href={url('/contact/')} class="btn btn-light px-7">
+          Request Early Access <Icon name="arrow-right" size={18} />
+        </a>
+      </div>
+    </div>
+  )}
+</section>

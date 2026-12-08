@@ -10,6 +10,7 @@ import {
   mongoDeleteCase,
   mongoDeleteInquiry,
   mongoDeletePost,
+  mongoDeleteProduct,
   mongoDeleteSubscriber,
   mongoGetCaseBySlug,
   mongoGetCases,
@@ -17,11 +18,14 @@ import {
   mongoGetInquiries,
   mongoGetPostBySlug,
   mongoGetPosts,
+  mongoGetProductBySlug,
+  mongoGetProducts,
   mongoGetSubscribers,
   mongoUpdateContactSettings,
   mongoUpdateInquiryStatus,
   mongoUpsertCase,
   mongoUpsertPost,
+  mongoUpsertProduct,
 } from './mongo';
 import {
   slugify,
@@ -30,6 +34,8 @@ import {
   type InquiryRecord,
   type InquiryStatus,
   type PostRecord,
+  type ProductRecord,
+  type ProductStatus,
   type SubscriberRecord,
 } from './types';
 
@@ -40,6 +46,8 @@ export {
   type InquiryRecord,
   type InquiryStatus,
   type PostRecord,
+  type ProductRecord,
+  type ProductStatus,
   type SubscriberRecord,
 };
 import case1 from '../assets/photos/case-1.jpg';
@@ -154,6 +162,22 @@ async function ensureReady(): Promise<Client> {
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             email TEXT NOT NULL UNIQUE,
             created_at TEXT NOT NULL
+          )`,
+          `CREATE TABLE IF NOT EXISTS products (
+            slug TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            tagline TEXT NOT NULL,
+            price TEXT NOT NULL,
+            billing_type TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'live',
+            image_key TEXT NOT NULL,
+            demo_url TEXT NOT NULL,
+            buy_url TEXT NOT NULL,
+            features_json TEXT NOT NULL,
+            stack_json TEXT NOT NULL,
+            description TEXT NOT NULL,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL
           )`,
         ],
         'write',
@@ -577,4 +601,120 @@ export async function deleteSubscriber(id: number): Promise<void> {
   if (useMongo()) return mongoDeleteSubscriber(id);
   const client = await ensureReady();
   await client.execute({ sql: 'DELETE FROM newsletter_subscribers WHERE id = ?', args: [id] });
+}
+
+export async function getProducts(): Promise<ProductRecord[]> {
+  if (useMongo()) return mongoGetProducts();
+  const client = await ensureReady();
+  const res = await client.execute('SELECT * FROM products ORDER BY sort_order ASC, updated_at DESC');
+  return res.rows.map((row) => ({
+    slug: String(row.slug),
+    title: String(row.title),
+    tagline: String(row.tagline),
+    price: String(row.price),
+    billingType: String(row.billing_type),
+    status: (String(row.status) as ProductStatus) || 'live',
+    imageKey: String(row.image_key),
+    demoUrl: String(row.demo_url),
+    buyUrl: String(row.buy_url),
+    features: JSON.parse(String(row.features_json)) as string[],
+    stack: JSON.parse(String(row.stack_json)) as string[],
+    description: String(row.description),
+    sortOrder: Number(row.sort_order ?? 0),
+  }));
+}
+
+export async function getProductBySlug(slug: string): Promise<ProductRecord | null> {
+  if (useMongo()) return mongoGetProductBySlug(slug);
+  const client = await ensureReady();
+  const res = await client.execute({ sql: 'SELECT * FROM products WHERE slug = ?', args: [slug] });
+  const row = res.rows[0];
+  if (!row) return null;
+  return {
+    slug: String(row.slug),
+    title: String(row.title),
+    tagline: String(row.tagline),
+    price: String(row.price),
+    billingType: String(row.billing_type),
+    status: (String(row.status) as ProductStatus) || 'live',
+    imageKey: String(row.image_key),
+    demoUrl: String(row.demo_url),
+    buyUrl: String(row.buy_url),
+    features: JSON.parse(String(row.features_json)) as string[],
+    stack: JSON.parse(String(row.stack_json)) as string[],
+    description: String(row.description),
+    sortOrder: Number(row.sort_order ?? 0),
+  };
+}
+
+export async function upsertProduct(input: {
+  slug: string;
+  originalSlug?: string;
+  title: string;
+  tagline: string;
+  price: string;
+  billingType: string;
+  status: ProductStatus;
+  imageKey: string;
+  demoUrl: string;
+  buyUrl: string;
+  features: string[];
+  stack: string[];
+  description: string;
+}): Promise<ProductRecord> {
+  if (useMongo()) return mongoUpsertProduct(input);
+  const client = await ensureReady();
+  const slug = slugify(input.slug || input.title);
+  if (!slug) throw new Error('A valid slug or title is required.');
+
+  const now = new Date().toISOString();
+  const existing = await getProductBySlug(input.originalSlug || slug);
+  const sortOrder =
+    existing?.sortOrder ?? Number((await client.execute('SELECT COUNT(*) AS c FROM products')).rows[0]?.c ?? 0);
+
+  if (input.originalSlug && input.originalSlug !== slug) {
+    await client.execute({ sql: 'DELETE FROM products WHERE slug = ?', args: [input.originalSlug] });
+  }
+
+  await client.execute({
+    sql: `INSERT INTO products (slug, title, tagline, price, billing_type, status, image_key, demo_url, buy_url, features_json, stack_json, description, sort_order, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(slug) DO UPDATE SET
+            title = excluded.title,
+            tagline = excluded.tagline,
+            price = excluded.price,
+            billing_type = excluded.billing_type,
+            status = excluded.status,
+            image_key = excluded.image_key,
+            demo_url = excluded.demo_url,
+            buy_url = excluded.buy_url,
+            features_json = excluded.features_json,
+            stack_json = excluded.stack_json,
+            description = excluded.description,
+            updated_at = excluded.updated_at`,
+    args: [
+      slug,
+      input.title.trim(),
+      input.tagline.trim(),
+      input.price.trim() || 'Free',
+      input.billingType.trim() || 'One-time',
+      input.status || 'live',
+      input.imageKey.trim() || 'case-1',
+      input.demoUrl.trim(),
+      input.buyUrl.trim(),
+      JSON.stringify(input.features.filter(Boolean)),
+      JSON.stringify(input.stack.filter(Boolean)),
+      input.description.trim(),
+      sortOrder,
+      now,
+    ],
+  });
+
+  return (await getProductBySlug(slug))!;
+}
+
+export async function deleteProduct(slug: string): Promise<void> {
+  if (useMongo()) return mongoDeleteProduct(slug);
+  const client = await ensureReady();
+  await client.execute({ sql: 'DELETE FROM products WHERE slug = ?', args: [slug] });
 }
