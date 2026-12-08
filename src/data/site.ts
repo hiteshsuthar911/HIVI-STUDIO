@@ -169,17 +169,17 @@ export const founder = {
   specialties: ['Full-Stack Web Apps', 'Frontend Architecture', 'Performance & Core Web Vitals', 'Headless & Cloud'],
 };
 
-export const techStack: { name: string; icon: IconName }[] = [
-  { name: 'TypeScript', icon: 'tech-typescript' },
-  { name: 'React', icon: 'tech-react' },
-  { name: 'Next.js', icon: 'tech-nextjs' },
-  { name: 'Astro', icon: 'tech-astro' },
-  { name: 'Tailwind CSS', icon: 'tech-tailwind' },
-  { name: 'Node.js', icon: 'tech-nodejs' },
-  { name: 'PostgreSQL', icon: 'tech-postgres' },
-  { name: 'GraphQL', icon: 'tech-graphql' },
-  { name: 'Docker', icon: 'tech-docker' },
-  { name: 'Cloudflare', icon: 'tech-cloudflare' },
+export const techStack: { name: string; icon: IconName; color: string; bg: string }[] = [
+  { name: 'TypeScript', icon: 'tech-typescript', color: '#3178C6', bg: 'rgb(49 120 198 / 0.14)' },
+  { name: 'React', icon: 'tech-react', color: '#0891B2', bg: 'rgb(6 182 212 / 0.14)' },
+  { name: 'Next.js', icon: 'tech-nextjs', color: '#FFFFFF', bg: '#09090B' },
+  { name: 'Astro', icon: 'tech-astro', color: '#FF5D01', bg: 'rgb(255 93 1 / 0.14)' },
+  { name: 'Tailwind CSS', icon: 'tech-tailwind', color: '#0284C7', bg: 'rgb(56 189 248 / 0.16)' },
+  { name: 'Node.js', icon: 'tech-nodejs', color: '#339933', bg: 'rgb(51 153 51 / 0.14)' },
+  { name: 'PostgreSQL', icon: 'tech-postgres', color: '#336791', bg: 'rgb(51 103 145 / 0.14)' },
+  { name: 'GraphQL', icon: 'tech-graphql', color: '#E10098', bg: 'rgb(225 0 152 / 0.13)' },
+  { name: 'Docker', icon: 'tech-docker', color: '#2496ED', bg: 'rgb(36 150 237 / 0.14)' },
+  { name: 'Cloudflare', icon: 'tech-cloudflare', color: '#F38020', bg: 'rgb(243 128 32 / 0.14)' },
 ];
 
 export type ServiceItem = {

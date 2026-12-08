@@ -18,30 +18,23 @@ import { url } from '../utils/url';
 
   <div class="tech-marquee group mt-6 overflow-hidden py-2">
     <div class="tech-marquee-track flex w-max items-center gap-4 group-hover:[animation-play-state:paused]">
-      <ul class="mb-0 flex list-none items-center gap-4 ps-0">
-        {techStack.map((tech) => (
-          <li class="flex shrink-0 items-center gap-3 rounded-full bg-white px-5 py-3 shadow-[0_0_0_1px_rgb(1_2_5/0.06)] transition-colors hover:bg-primary/25">
-            <span class="grid size-8 place-items-center rounded-full bg-muted text-ink">
-              <Icon name={tech.icon} size={18} />
-            </span>
-            <span class="text-[0.9375rem] font-semibold tracking-[-0.02em] whitespace-nowrap text-default">
-              {tech.name}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <ul class="mb-0 flex list-none items-center gap-4 ps-0" aria-hidden="true">
-        {techStack.map((tech) => (
-          <li class="flex shrink-0 items-center gap-3 rounded-full bg-white px-5 py-3 shadow-[0_0_0_1px_rgb(1_2_5/0.06)] transition-colors hover:bg-primary/25">
-            <span class="grid size-8 place-items-center rounded-full bg-muted text-ink">
-              <Icon name={tech.icon} size={18} />
-            </span>
-            <span class="text-[0.9375rem] font-semibold tracking-[-0.02em] whitespace-nowrap text-default">
-              {tech.name}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {[false, true].map((isDuplicate) => (
+        <ul class="mb-0 flex list-none items-center gap-4 ps-0" aria-hidden={isDuplicate ? 'true' : undefined}>
+          {techStack.map((tech) => (
+            <li class="flex shrink-0 items-center gap-3 rounded-full bg-white px-5 py-3 shadow-[0_0_0_1px_rgb(1_2_5/0.06)] transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_-6px_rgb(1_2_5/0.12)]">
+              <span
+                class="grid size-8 place-items-center rounded-full"
+                style={`color: ${tech.color}; background-color: ${tech.bg};`}
+              >
+                <Icon name={tech.icon} size={18} />
+              </span>
+              <span class="text-[0.9375rem] font-semibold tracking-[-0.02em] whitespace-nowrap text-default">
+                {tech.name}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ))}
     </div>
   </div>
 </section>
